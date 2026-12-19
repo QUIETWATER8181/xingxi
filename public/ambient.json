@@ -1,0 +1,314 @@
+{
+  "title": "星汐 NOCTILUCA — Ambient Drift",
+  "file": "ambient.m4a",
+  "description": "原创无缝循环环境配乐《星汐 NOCTILUCA — Ambient Drift》：空灵、梦幻、安静的星海夜航。B 小调 / D 大调色彩，B 小调五声音阶（B D E F# A）；无鼓点、无人声、无刺耳高频。柔和 detuned sine pad、缓慢 24/32 秒潮汐噪声、稀疏玻璃/钟琴感泛音，长混响与乒乓回声。96 秒环形合成，首尾没有淡入淡出，适合循环播放并叠加 WebAudio 风铃。",
+  "duration": 96.0,
+  "duration_seconds": 96.0,
+  "decoded_duration_seconds": 96.0,
+  "decoded_samples": 4608000,
+  "sample_rate": 48000,
+  "sample_rate_hz": 48000,
+  "channels": 2,
+  "channel_layout": "stereo",
+  "encoding": "AAC-LC, 48 kHz stereo, 160 kbps target (M4A/MP4)",
+  "codec": "AAC-LC",
+  "codec_name": "aac",
+  "codec_tag": "mp4a",
+  "container": "M4A/MP4",
+  "bit_rate_bps": 160468,
+  "bitrate_kbps": 160.5,
+  "container_bit_rate_bps": 168855,
+  "container_bitrate_kbps": 168.9,
+  "file_size_bytes": 2026263,
+  "file_size_mb": 2.026,
+  "peak_dbfs": -4.582,
+  "true_peak_dbtp": -4.6,
+  "rms_dbfs": -19.035,
+  "channel_rms_dbfs": [
+    -18.808,
+    -19.274
+  ],
+  "stereo_correlation": 0.76,
+  "integrated_lufs": -17.1,
+  "loudness_range_lu": 2.7,
+  "headroom_db": 4.6,
+  "loop": {
+    "seamless": true,
+    "method": "Circular synthesis: every event is added modulo 96 s; reverb is a circular FFT convolution; echoes are circular ping-pong shifts; tidal noise is exactly periodic. No start/end fades, no silence padding. The AAC stream is encoded with 2.005 s circular pre-roll and 2.005 s post-roll so the MDCT decoder has full overlap context; the MP4 edit list hides the pre-roll and exposes exactly 96.000 s (4,608,000 decoded samples).",
+    "aac_edit_list": {
+      "movie_timescale": 48000,
+      "media_timescale": 48000,
+      "encoder_delay_samples": 1024,
+      "pre_roll_samples": 96256,
+      "post_roll_samples": 96256,
+      "edit_list_media_time_samples": 97280,
+      "edit_list_duration_samples": 4608000,
+      "original_media_duration_samples": 4801536,
+      "old_edit_duration_samples": 4800512,
+      "rate_int": 1,
+      "rate_frac": 0,
+      "extended_samples": 4800512,
+      "extended_duration_seconds": 100.010667,
+      "note": "The file keeps the pre-roll and post-roll AAC packets so decoders have MDCT overlap context; the single MP4 edit-list entry starts playback after pre-roll + encoder delay and lasts 96 s."
+    },
+    "source_loop": {
+      "seam_step_abs": 0.0019314214942966063,
+      "seam_step_dbfs": -54.282458795029214,
+      "seam_step_percentile": 26.611919837656217,
+      "seam_step_vs_adjacent_p99": 0.12205662502087596,
+      "seam_curvature_percentile": 61.69082538664297,
+      "seam_curvature_vs_adjacent_p99": 0.20823977298550184,
+      "rms_last_500ms_dbfs": -20.856049767654095,
+      "rms_first_500ms_dbfs": -22.098034503292393,
+      "boundary_rms_delta_db": 1.2419847356382974,
+      "boundary_rms_delta_percentile": 73.29842931937172,
+      "passes": true
+    },
+    "encoded_loop": {
+      "seam_step_abs": 0.0036424100399017334,
+      "seam_step_dbfs": -48.77222331226709,
+      "seam_step_percentile": 47.973968744350856,
+      "seam_step_vs_adjacent_p99": 0.2318681793477813,
+      "seam_curvature_percentile": 96.51108789543746,
+      "seam_curvature_vs_adjacent_p99": 0.7382253280414413,
+      "rms_last_500ms_dbfs": -20.891310634499437,
+      "rms_first_500ms_dbfs": -22.15999676371675,
+      "boundary_rms_delta_db": 1.2686861292173148,
+      "boundary_rms_delta_percentile": 75.91623036649214,
+      "passes": true
+    }
+  },
+  "music": {
+    "key": "B minor / D major",
+    "scale": "B minor pentatonic (B D E F# A), with chord-colour C# and G",
+    "tempo_feel_bpm": 40,
+    "meter": "4/4; each 12 s harmony spans two slow bars; no percussion",
+    "form": "8 harmonies x 12 s = 96 s; 4-5 s crossfades between pad chords",
+    "harmonic_progression": [
+      {
+        "start_seconds": 0.0,
+        "end_seconds": 12.0,
+        "chord": "Bm(add9)",
+        "bass": "B1",
+        "pad": [
+          "D3",
+          "F#3",
+          "A3",
+          "C#4"
+        ],
+        "upper_pad": [
+          "F#4",
+          "B4",
+          "D5"
+        ]
+      },
+      {
+        "start_seconds": 12.0,
+        "end_seconds": 24.0,
+        "chord": "Gmaj9",
+        "bass": "G1",
+        "pad": [
+          "D3",
+          "F#3",
+          "A3",
+          "B3"
+        ],
+        "upper_pad": [
+          "F#4",
+          "A4",
+          "D5"
+        ]
+      },
+      {
+        "start_seconds": 24.0,
+        "end_seconds": 36.0,
+        "chord": "Dadd9",
+        "bass": "D2",
+        "pad": [
+          "D3",
+          "F#3",
+          "A3",
+          "E4"
+        ],
+        "upper_pad": [
+          "A4",
+          "D5",
+          "E5"
+        ]
+      },
+      {
+        "start_seconds": 36.0,
+        "end_seconds": 48.0,
+        "chord": "Aadd9",
+        "bass": "A1",
+        "pad": [
+          "E3",
+          "A3",
+          "B3",
+          "C#4"
+        ],
+        "upper_pad": [
+          "E4",
+          "A4",
+          "B4"
+        ]
+      },
+      {
+        "start_seconds": 48.0,
+        "end_seconds": 60.0,
+        "chord": "Bm11",
+        "bass": "B1",
+        "pad": [
+          "F#3",
+          "A3",
+          "D4",
+          "E4"
+        ],
+        "upper_pad": [
+          "F#4",
+          "A4",
+          "B4",
+          "E5"
+        ]
+      },
+      {
+        "start_seconds": 60.0,
+        "end_seconds": 72.0,
+        "chord": "Em9",
+        "bass": "E2",
+        "pad": [
+          "G3",
+          "B3",
+          "D4",
+          "F#4"
+        ],
+        "upper_pad": [
+          "B4",
+          "D5",
+          "F#5"
+        ]
+      },
+      {
+        "start_seconds": 72.0,
+        "end_seconds": 84.0,
+        "chord": "Dmaj9",
+        "bass": "D2",
+        "pad": [
+          "D3",
+          "A3",
+          "C#4",
+          "E4"
+        ],
+        "upper_pad": [
+          "F#4",
+          "A4",
+          "D5",
+          "E5"
+        ]
+      },
+      {
+        "start_seconds": 84.0,
+        "end_seconds": 96.0,
+        "chord": "F#m11",
+        "bass": "F#2",
+        "pad": [
+          "C#3",
+          "E3",
+          "A3",
+          "B3"
+        ],
+        "upper_pad": [
+          "E4",
+          "A4",
+          "B4",
+          "C#5"
+        ]
+      }
+    ],
+    "instrumentation": [
+      "soft detuned sine pad (3 drifting copies, gentle 2nd-5th harmonics)",
+      "centred sub/root bass (sine + quiet harmonics, 49-92.5 Hz roots)",
+      "slow tidal band-limited noise (24 s surf swell, 32 s foam breath)",
+      "sparse glass/glockenspiel-like overtones (harmonic core + inharmonic 2.756/4.07/5.404 partials)",
+      "long dark stereo convolution reverb (8 s IR) and circular ping-pong echoes"
+    ],
+    "notes": "Percussion-free, vocal-free, no field recordings or external samples. Final master is zero-phase high-passed at 28 Hz and low-passed at 8 kHz to keep it smooth and leave room for WebAudio wind chimes. The decoded AAC peaks below -1 dBTP."
+  },
+  "reproduction": {
+    "script": "tools/make_audio.py",
+    "command": "python tools/make_audio.py",
+    "requires": "Python 3.10+ with numpy; ffmpeg/ffprobe on PATH",
+    "numpy_version": "2.3.5",
+    "ffmpeg_version": "9.0.2-full_build-www.gyan.dev",
+    "seed": 20261219,
+    "encode_bitrate": "160k",
+    "target_rms_dbfs": -19.0,
+    "pre_encode_peak_ceiling_dbfs": -2.3,
+    "aac_frame_samples": 1024,
+    "pre_roll_frames": 94,
+    "post_roll_frames": 94,
+    "aac_edit_list": {
+      "movie_timescale": 48000,
+      "media_timescale": 48000,
+      "encoder_delay_samples": 1024,
+      "pre_roll_samples": 96256,
+      "post_roll_samples": 96256,
+      "edit_list_media_time_samples": 97280,
+      "edit_list_duration_samples": 4608000,
+      "original_media_duration_samples": 4801536,
+      "old_edit_duration_samples": 4800512,
+      "rate_int": 1,
+      "rate_frac": 0,
+      "extended_samples": 4800512,
+      "extended_duration_seconds": 100.010667,
+      "note": "The file keeps the pre-roll and post-roll AAC packets so decoders have MDCT overlap context; the single MP4 edit-list entry starts playback after pre-roll + encoder delay and lasts 96 s."
+    },
+    "layer_levels_before_master_gain": {
+      "bass_rms_dbfs": -25.0,
+      "pad_mid_rms_dbfs": -21.0,
+      "pad_high_rms_dbfs": -27.0,
+      "bells_rms_dbfs": -29.0,
+      "echo_rms_dbfs": -34.5,
+      "surf_rms_dbfs": -31.5,
+      "foam_rms_dbfs": -37.0,
+      "reverb_rms_dbfs": -25.5,
+      "pre_master_rms_dbfs": -17.057,
+      "pre_master_peak_dbfs": -2.717,
+      "master_gain_db": -1.943
+    }
+  },
+  "playback": {
+    "recommended": "Loop ambient.m4a as-is (HTMLAudioElement.loop or AudioBufferSourceNode.loop). Keep the MP4 edit list intact; do not stream-copy trim or strip the AAC pre-roll packets, because dropping them can reintroduce a short start fade.",
+    "browser_validation": {
+      "chrome_headless": {
+        "decode_audio_data_duration_seconds": 96.0,
+        "decode_audio_data_samples": 4608000,
+        "decode_audio_data_channels": 2,
+        "audio_element_duration_seconds": 96.0,
+        "loop_seam_step_percentile": 47.1
+      },
+      "edge_headless": {
+        "decode_audio_data_duration_seconds": 96.0,
+        "decode_audio_data_samples": 4608000,
+        "decode_audio_data_channels": 2,
+        "audio_element_duration_seconds": 96.0,
+        "loop_seam_step_percentile": 47.1
+      }
+    }
+  },
+  "sha256": "aa9fc5ba6abff86be669e9b384f9219d507a4d54cc18d36bf9493680f4661f2e",
+  "validation": {
+    "codec_is_aac_lc": true,
+    "duration_96s": true,
+    "decoded_samples_exact": true,
+    "sample_rate_48000": true,
+    "stereo": true,
+    "sample_peak_below_minus_1_dbfs": true,
+    "true_peak_below_minus_1_dbtp": true,
+    "rms_between_minus_22_and_minus_16": true,
+    "size_1_5_to_2_5_mb": true,
+    "encoded_loop_seam_passes": true,
+    "edit_list_trimmed_to_96s": true,
+    "edit_list_starts_at_pre_roll": true
+  }
+}

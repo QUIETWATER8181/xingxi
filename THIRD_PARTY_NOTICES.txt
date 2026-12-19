@@ -1,0 +1,49 @@
+星汐 NOCTILUCA — Third-Party Notices
+=====================================
+
+This project bundles the following open-source software in index.html:
+
+Three.js r187
+Copyright © 2010-2026 three.js authors
+License: MIT
+https://github.com/mrdoob/three.js
+
+The MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+---------------------------------------------------------------------------
+
+Build / test tools (not bundled in the single-file deliverable):
+
+- esbuild — MIT License — https://github.com/evanw/esbuild
+- Playwright (playwright-core) — Apache License 2.0 — https://github.com/microsoft/playwright
+- Blender 4.5.9 LTS / bpy — Blender is free software licensed under the GNU GPL;
+  it is used only as an offline rendering tool and is not bundled in index.html.
+  https://www.blender.org/
+
+---------------------------------------------------------------------------
+
+Original project content:
+- Scene design, procedural geometry, GLSL shaders, UI, and JavaScript implementation.
+- Original 96-second generative ambient soundtrack (numpy + ffmpeg synthesis).
+- Original Blender Cycles key art and .blend scene.
+
+Fonts are not redistributed with this project. The interface uses locally installed
+system fonts (Noto Serif SC / Noto Sans SC when available, otherwise system serif/sans).

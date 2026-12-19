@@ -1,0 +1,17 @@
+import { chromium } from 'playwright-core';
+const browser = await chromium.connectOverCDP('http://127.0.0.1:9333');
+const page = browser.contexts()[0].pages()[0];
+const errors = [];
+page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+page.on('pageerror', (e) => errors.push(e.message));
+await page.goto('http://127.0.0.1:8788/', { waitUntil: 'load', timeout: 45000 });
+await page.evaluate(() => { try { localStorage.clear(); } catch (err) {} });
+await page.reload({ waitUntil: 'load' });
+await page.waitForFunction(() => window.__NOCTILUCA__ && window.__NOCTILUCA__.getState().ready, null, { timeout: 30000 });
+await page.waitForTimeout(1800);
+const before = await page.evaluate(() => ({ title: document.title, state: window.__NOCTILUCA__.getState() }));
+await page.locator('#btn-start').click({ force: true });
+await page.waitForTimeout(2600);
+const after = await page.evaluate(() => { const d = window.__NOCTILUCA__; const a = d.audio; return { state: d.getState(), audio: { started: a.started, duration: a.audio.duration, currentTime: a.audio.currentTime } }; });
+console.log(JSON.stringify({ title: before.title, beforeCount: before.state.count, started: after.state.started, count: after.state.count, audio: after.audio, errors }, null, 2));
+await browser.close();
