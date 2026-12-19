@@ -893,9 +893,7 @@ function updatePlayer(dt, time) {
 
   const movingGround = moving && state.onGround;
   state.bobPhase += dt * (sprinting ? 11.2 : 8.2) * (movingGround ? Math.min(1, inputLen + 0.2) : 0);
-  state.bobAmount += ((movingGround ? (sprinting ? 0.043 : 0.028) : 0) - state.bobAmount) * (1 - Math.exp(-dt * 7));
-  state.rollTarget = clamp(-right * 0.014, -0.018, 0.018);
-  state.roll += (state.rollTarget - state.roll) * (1 - Math.exp(-dt * 5));
+  state.bobAmount += ((movingGround ? (sprinting ? 0.020 : 0.013) : 0) - state.bobAmount) * (1 - Math.exp(-dt * 7));
 
   // 走过的地方会留下一圈小小的星纹涟漪
   const moved = Math.hypot(state.vel.x, state.vel.z) * dt;
@@ -918,9 +916,9 @@ function updateCamera(dt, time) {
     return;
   }
   const bob = Math.sin(state.bobPhase) * state.bobAmount;
-  const sway = Math.cos(state.bobPhase * 0.5) * state.bobAmount * 0.35;
-  camera.position.set(state.pos.x + sway, state.pos.y + 1.68 + bob, state.pos.z);
-  camera.rotation.set(state.pitch, state.yaw, state.roll);
+  // 相机严格固定在身体正上方：去掉横向 sway 与侧倾 roll，避免视角与身体/脚步错位。
+  camera.position.set(state.pos.x, state.pos.y + 1.68 + bob, state.pos.z);
+  camera.rotation.set(state.pitch, state.yaw, 0);
   const sprinting = state.playing && state.onGround && (state.keys.has('ShiftLeft') || state.keys.has('ShiftRight')) && Math.hypot(state.vel.x, state.vel.z) > 5.0;
   const targetFov = sprinting ? 60.5 : 58;
   if (Math.abs(camera.fov - targetFov) > 0.01) {
