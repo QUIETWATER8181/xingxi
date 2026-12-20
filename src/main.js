@@ -40,7 +40,7 @@ const state = {
   // 上限固定在 1.5：不在游玩途中动态改分辨率，避免部分 GPU/合成器在高 DPI 切换时只重绘一部分画布。
   dpr: Math.min(window.devicePixelRatio || 1, 1.5),
   qualityReductions: 0, fpsAccum: 0, fpsFrames: 0, fpsAvg: 60,
-  startTime: performance.now(), time: 0, lastHudUpdate: 0, lastLocationCheck: 0,
+  startTime: performance.now(), time: 0, lastHudUpdate: 0, lastLocationCheck: 0, lastDebugUpdate: 0,
   lastChimePlay: 0, lastGardenPlay: 0, lastTreePlay: 0, captionTimer: null, hintTimer: null,
   toastTimer: null, locationTimer: null, finaleTimer: null,
 };
@@ -60,6 +60,7 @@ const dom = {
   photoTag: $('photo-tag'), photoTime: $('photo-time'), webglError: $('webgl-error'),
   introProgress: $('intro-progress'), btnStart: $('btn-start'), btnSound: $('btn-sound'),
   btnChartContinue: $('btn-chart-continue'),
+  debugHud: $('debug-hud'),
 };
 
 // 标题页里让起点星碑保持安静，把第一眼留给门、月环与镜海。
@@ -69,6 +70,7 @@ introDiscovered.add('awaken');
 let renderer, scene, camera, world, composer, bloomPass, gradePass, canvas, audio;
 let chartPlayer = null;
 let compassMarkers = [];
+let debugHudOn = false;
 const tempV = new THREE.Vector3();
 const tempV2 = new THREE.Vector3();
 const clockNow = () => performance.now();
@@ -547,6 +549,37 @@ function updateTouchUI() {
   if (!show) resetJoystick();
 }
 
+function toggleDebugHud() {
+  debugHudOn = !debugHudOn;
+  dom.debugHud.classList.toggle('hidden', !debugHudOn);
+  if (debugHudOn) updateDebugHud();
+}
+
+function updateDebugHud() {
+  if (!debugHudOn || !camera || !world) return;
+  const f = camera.getWorldDirection(tempV2);
+  const camHeading = ((Math.atan2(f.x, -f.z) * 180 / Math.PI) + 360) % 360;
+  const speed = Math.hypot(state.vel.x, state.vel.z);
+  let moveText = '静止', diffText = '-';
+  if (speed > 0.2) {
+    const moveHeading = ((Math.atan2(state.vel.x, -state.vel.z) * 180 / Math.PI) + 360) % 360;
+    const diff = ((moveHeading - camHeading + 540) % 360) - 180;
+    moveText = `${moveHeading.toFixed(2)}°`;
+    diffText = `${diff.toFixed(2)}°`;
+  }
+  const sr = canvas.getBoundingClientRect();
+  const rr = dom.reticle.getBoundingClientRect();
+  const uf = world.env.water.uniforms.uFoot.value;
+  dom.debugHud.textContent = [
+    'F2 诊断（再按一次关闭）',
+    `相机朝向: ${camHeading.toFixed(2)}°   实际移动方向: ${moveText}   偏差: ${diffText}`,
+    `yaw: ${(state.yaw * 180 / Math.PI).toFixed(2)}°   camera.rotation.y: ${(camera.rotation.y * 180 / Math.PI).toFixed(2)}°   顺序: ${camera.rotation.order}`,
+    `相机: (${camera.position.x.toFixed(2)}, ${camera.position.z.toFixed(2)})   身体: (${state.pos.x.toFixed(2)}, ${state.pos.z.toFixed(2)})   足环: (${uf.x.toFixed(2)}, ${uf.y.toFixed(2)})`,
+    `画布中心: (${(sr.left + sr.width / 2).toFixed(1)}, ${(sr.top + sr.height / 2).toFixed(1)})   准星中心: (${(rr.left + rr.width / 2).toFixed(1)}, ${(rr.top + rr.height / 2).toFixed(1)})`,
+    `按键: ${[...state.keys].join(',') || '-'}   摇杆: (${state.joy.x.toFixed(2)}, ${state.joy.y.toFixed(2)})   指针锁定: ${state.locked}`,
+  ].join('\n');
+}
+
 function setHintFromCount() {
   const remaining = 5 - state.discovered.size;
   setHint(remaining > 0 ? `还有 ${remaining} 处星语未听 · 不必赶路` : '五枚星迹已齐 · 星海记得你', 9000);
@@ -707,6 +740,7 @@ function bindEvents() {
 
   document.addEventListener('pointerlockchange', () => {
     scheduleSurfaceRefresh(160);
+    state.keys.clear(); resetJoystick();
     const locked = document.pointerLockElement === canvas;
     const was = state.locked;
     state.locked = locked;
@@ -799,6 +833,11 @@ function bindEvents() {
 
   document.addEventListener('keydown', (e) => {
     const code = e.code;
+    if (code === 'F2') {
+      e.preventDefault();
+      toggleDebugHud();
+      return;
+    }
     if (code === 'Tab') {
       if (!state.started || state.finaleOpen) return;
       e.preventDefault();
@@ -880,9 +919,14 @@ function updatePlayer(dt, time) {
   const sprinting = moving && (k.has('ShiftLeft') || k.has('ShiftRight')) && inputLen > 0.25;
   const speed = sprinting ? 8.1 : 4.25;
 
-  const sy = Math.sin(state.yaw), cy = Math.cos(state.yaw);
-  const fwdX = -sy, fwdZ = -cy;
-  const rightX = cy, rightZ = -sy;
+  // 移动方向直接取相机此刻的真实朝向（水平投影），而不是另一个可能不同步的角度变量。
+  camera.rotation.set(state.pitch, state.yaw, 0);
+  camera.updateMatrixWorld();
+  camera.getWorldDirection(tempV);
+  let fwdX = tempV.x, fwdZ = tempV.z;
+  const fwdLen = Math.hypot(fwdX, fwdZ) || 1;
+  fwdX /= fwdLen; fwdZ /= fwdLen;
+  const rightX = -fwdZ, rightZ = fwdX;
   let desX = (fwdX * forward + rightX * right) * speed;
   let desZ = (fwdZ * forward + rightZ * right) * speed;
   // 更跟手的移动响应：转向时速度方向尽快对齐相机朝向，减少惯性带来的侧滑感。
@@ -1025,6 +1069,10 @@ function frame(now) {
   camera.updateMatrixWorld();
   world.update(dt, state.time, camera, state.pos, state.started ? state.discovered : introDiscovered);
   updateGameLogic(dt, state.time);
+  if (debugHudOn && state.time - state.lastDebugUpdate > 0.15) {
+    state.lastDebugUpdate = state.time;
+    updateDebugHud();
+  }
   if (gradePass) gradePass.uniforms.uTime.value = state.time;
   // 每一帧都把默认帧缓冲的视口与裁剪状态恢复为整张画布，避免任何渲染通道留下局部区域。
   renderer.setRenderTarget(null);

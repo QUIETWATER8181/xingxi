@@ -326,6 +326,13 @@ kbd { font-family: var(--sans); }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 .photo-tag { position: absolute; left: 34px; top: 86px; opacity: 0; transition: opacity .5s ease; font-family: var(--serif); font-size: 11px; letter-spacing: .26em; color: rgba(237, 228, 207, .8); text-shadow: 0 2px 14px rgba(0, 0, 0, .8); }
 .photo-tag span { font-family: var(--latin); letter-spacing: .14em; color: rgba(205, 219, 250, .65); margin-left: 8px; }
+.debug-hud {
+  position: absolute; left: 16px; bottom: 16px; z-index: 25; margin: 0;
+  max-width: min(560px, 92vw); padding: 10px 14px; white-space: pre-wrap; pointer-events: none;
+  font: 11px/1.65 Consolas, "Courier New", monospace; color: #dff6ff;
+  background: rgba(4, 10, 26, .86); border: 1px solid rgba(120, 200, 255, .36); border-radius: 8px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, .4);
+}
 body.ui-hidden .hud { opacity: 0; }
 body.ui-hidden .hud * { pointer-events: none !important; }
 body.ui-hidden .photo-tag { opacity: 1; }
