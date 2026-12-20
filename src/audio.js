@@ -17,6 +17,8 @@ export class DreamAudio {
     this.muted = false;
     this.started = false;
     this.ducked = false;
+    this.backgroundPaused = false;
+    this.wasPlayingBeforeBackground = false;
     this.ctx = null;
     this.master = null;
     this.chimeBus = null;
@@ -25,6 +27,7 @@ export class DreamAudio {
   }
 
   async start() {
+    if (this.backgroundPaused) return;
     this.initSynth();
     if (this.started) {
       if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
@@ -40,7 +43,27 @@ export class DreamAudio {
   }
 
   ensurePlaying() {
+    if (this.backgroundPaused) return;
     if (!this.started) this.start();
+  }
+
+  // 页面进入后台 / 窗口失去焦点时暂停音乐与风铃；回来时恢复此前的播放状态。
+  setBackgroundPaused(paused) {
+    paused = !!paused;
+    if (paused === this.backgroundPaused) return;
+    this.backgroundPaused = paused;
+    if (paused) {
+      this.wasPlayingBeforeBackground = this.started && !this.audio.paused;
+      if (!this.audio.paused) this.audio.pause();
+      if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {});
+    } else {
+      const shouldResume = this.wasPlayingBeforeBackground;
+      this.wasPlayingBeforeBackground = false;
+      if (shouldResume) {
+        this.audio.play().then(() => { this.started = true; }).catch(() => {});
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      }
+    }
   }
 
   initSynth() {
@@ -111,7 +134,7 @@ export class DreamAudio {
    */
   playChime(index = 0, velocity = 0.55, pan = 0, delay = 0, bright = 1) {
     const ctx = this.ctx;
-    if (!ctx || !this.chimeBus || this.muted) return;
+    if (!ctx || !this.chimeBus || this.muted || this.backgroundPaused) return;
     const freq = PENTATONIC[((index % PENTATONIC.length) + PENTATONIC.length) % PENTATONIC.length];
     const now = ctx.currentTime + Math.max(0, delay);
     const partials = [

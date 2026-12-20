@@ -212,6 +212,7 @@ function createLumenTree(scene, env, rng) {
     { p: [4.4, 9.3, 0.8], s: 2.6 }, { p: [-4.0, 9.8, 1.2], s: 2.7 }, { p: [1.2, 10.8, -3.2], s: 2.5 },
     { p: [-1.8, 9.7, 3.8], s: 2.6 }, { p: [2.9, 8.8, 3.6], s: 2.4 }, { p: [-3.2, 8.7, -3.4], s: 2.4 },
     { p: [0.1, 11.6, 0.2], s: 2.9 }, { p: [5.1, 8.3, -1.8], s: 2.2 }, { p: [-5.0, 8.5, -1.5], s: 2.3 },
+    { p: [3.6, 11.3, -1.5], s: 2.5 }, { p: [-3.1, 11.1, -1.0], s: 2.4 }, { p: [0.2, 10.5, 1.9], s: 2.4 },
   ];
   for (let i = 0; i < canopy.length; i++) {
     const c = canopy[i];
@@ -250,9 +251,9 @@ function createLumenTree(scene, env, rng) {
   for (let i = 0; i < canopy.length; i++) {
     const c = canopy[i];
     const defs = [
-      [0x54d5ff, c.s * 3.5, 0.215, [0, 0, 0]],
-      [0xaa85ff, c.s * 2.6, 0.17, [0.9, -0.3, 0.5]],
-      [0xff96d8, c.s * 2.0, 0.13, [-0.6, 0.2, -0.6]],
+      [0x54d5ff, c.s * 3.7, 0.235, [0, 0, 0]],
+      [0xaa85ff, c.s * 2.8, 0.19, [0.9, -0.3, 0.5]],
+      [0xff96d8, c.s * 2.2, 0.15, [-0.6, 0.2, -0.6]],
     ];
     for (const [hex, scale, op, off] of defs) {
       const sp = createGlowSprite(hex, scale, op, group);
@@ -260,23 +261,23 @@ function createLumenTree(scene, env, rng) {
       canopySprites.push({ sprite: sp, base: op, phase: i * 0.8 + off[0] });
     }
   }
-  const topHaze = createGlowSprite(0x5b9cff, 24, 0.14, group);
+  const topHaze = createGlowSprite(0x5b9cff, 30, 0.18, group);
   topHaze.position.set(0, 9.6, 0);
 
   // 繁花：上千枚细小的光点，像一团悬浮的星尘
   const blossomPalette = [[0x7fe9ff, 35], [0xc4a7ff, 28], [0xffa7df, 22], [0xfff3d8, 10], [0xffdf9f, 5]];
   const blossomItems = [];
   for (const c of canopy) {
-    for (let k = 0; k < 118; k++) {
+    for (let k = 0; k < 150; k++) {
       const ang = rng() * Math.PI * 2;
-      const rr = Math.pow(rng(), 0.62) * c.s * 1.15;
+      const rr = Math.pow(rng(), 0.62) * c.s * 1.22;
       const x = c.p[0] + Math.cos(ang) * rr;
       const z = c.p[2] + Math.sin(ang) * rr * 0.9;
       const y = c.p[1] + (rng() - 0.5) * c.s * 0.95 + Math.sin(ang * 2.0) * 0.3;
       blossomItems.push({
         x: group.position.x + x, y: group.position.y + y, z: group.position.z + z,
         color: weightedColor(rng, blossomPalette).multiplyScalar(0.9 + rng() * 0.7),
-        size: 0.36 + rng() * 0.78, phase: rng() * 60,
+        size: 0.36 + rng() * 0.9, phase: rng() * 60,
       });
     }
   }
@@ -287,21 +288,21 @@ function createLumenTree(scene, env, rng) {
   // 垂落的光丝
   const strandMats = [];
   const strandColors = [0x8ceaff, 0xffa6df, 0xffe1a7, 0xc5a6ff];
-  for (let k = 0; k < 16; k++) {
+  for (let k = 0; k < 26; k++) {
     const c = canopy[Math.floor(rng() * canopy.length)];
     const start = new THREE.Vector3(c.p[0] + (rng() - 0.5) * 1.6, c.p[1] - 0.25, c.p[2] + (rng() - 0.5) * 1.6);
-    const drop = 2.1 + rng() * 2.7;
+    const drop = 2.2 + rng() * 3.2;
     const end = new THREE.Vector3(start.x + (rng() - 0.5) * 0.8, start.y - drop, start.z + (rng() - 0.5) * 0.8);
     const mid = start.clone().lerp(end, 0.5).add(new THREE.Vector3((rng() - 0.5) * 0.35, 0, (rng() - 0.5) * 0.35));
-    const sm = basicHDR(strandColors[k % 4], 1.15, { transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending, depthWrite: false });
+    const sm = basicHDR(strandColors[k % 4], 1.2, { transparent: true, opacity: 0.40, blending: THREE.AdditiveBlending, depthWrite: false });
     strandMats.push(sm);
     addLine(group, [start, mid, end], sm);
-    const tip = createGlowSprite(strandColors[k % 4], 0.45 + rng() * 0.35, 0.8, group);
+    const tip = createGlowSprite(strandColors[k % 4], 0.5 + rng() * 0.4, 0.85, group);
     tip.position.copy(end);
   }
 
   // 落花
-  const petalCount = 150;
+  const petalCount = 220;
   const petalPos = new Float32Array(petalCount * 3);
   const petalCol = new Float32Array(petalCount * 3);
   const petals = [];
@@ -311,7 +312,7 @@ function createLumenTree(scene, env, rng) {
     const c = new THREE.Color(petalPalette[Math.floor(rng() * petalPalette.length)]).multiplyScalar(1.25);
     petalCol[i * 3] = c.r; petalCol[i * 3 + 1] = c.g; petalCol[i * 3 + 2] = c.b;
     petals.push({
-      angle: rng() * Math.PI * 2, radius: 0.6 + rng() * 6.4, phase: rng() * 12,
+      angle: rng() * Math.PI * 2, radius: 0.6 + rng() * 7.2, phase: rng() * 12,
       speed: 0.25 + rng() * 0.32, sway: 0.4 + rng() * 0.6, yOffset: rng() * 2.2,
     });
   }
@@ -319,12 +320,27 @@ function createLumenTree(scene, env, rng) {
   petalGeo.setAttribute('position', new THREE.BufferAttribute(petalPos, 3));
   petalGeo.setAttribute('color', new THREE.BufferAttribute(petalCol, 3));
   const petalMat = new THREE.PointsMaterial({
-    map: petalTex, size: 0.19, sizeAttenuation: true, transparent: true, opacity: 0.95,
+    map: petalTex, size: 0.20, sizeAttenuation: true, transparent: true, opacity: 0.95,
     depthWrite: false, alphaTest: 0.015, vertexColors: true, blending: THREE.NormalBlending, toneMapped: false,
   });
   const petalPoints = new THREE.Points(petalGeo, petalMat);
   petalPoints.frustumCulled = false;
   scene.add(petalPoints);
+
+  // 树冠与树干间游走的萤火
+  const fireItems = [];
+  for (let i = 0; i < 150; i++) {
+    const a = rng() * Math.PI * 2, rr = 1.4 + rng() * 7.4;
+    const y = 0.7 + Math.pow(rng(), 0.8) * 9.2;
+    const col = [0xffe2a0, 0x8fe8ff, 0xffa6de, 0xc4a7ff][i % 4];
+    fireItems.push({
+      x: group.position.x + Math.cos(a) * rr, y: group.position.y + y, z: group.position.z + Math.sin(a) * rr,
+      color: new THREE.Color(col).multiplyScalar(1.05), size: 0.42 + rng() * 0.58, phase: rng() * 60,
+    });
+  }
+  const fireflies = createDustPoints(fireItems, { sizeScale: 0.9, drift: 0.55, twinkle: 0.62 });
+  scene.add(fireflies.points);
+  env.dust.push(fireflies);
 
   // 树下的光池
   const groundGlow = new THREE.Mesh(
@@ -356,7 +372,7 @@ function createLumenTree(scene, env, rng) {
       for (const s of canopySprites) {
         s.sprite.material.opacity = s.base * (0.85 + 0.15 * Math.sin(time * 0.55 + s.phase));
       }
-      topHaze.material.opacity = 0.12 + 0.035 * Math.sin(time * 0.4);
+      topHaze.material.opacity = 0.155 + 0.04 * Math.sin(time * 0.4);
       groundGlow.material.opacity = 0.27 + 0.04 * Math.sin(time * 0.6);
       for (let i = 0; i < petalCount; i++) {
         const p = petals[i];

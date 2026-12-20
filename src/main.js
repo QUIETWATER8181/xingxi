@@ -78,8 +78,8 @@ const clockNow = () => performance.now();
 // ---------------------------------------------------------------------------
 const GradeShader = {
   uniforms: {
-    tDiffuse: { value: null }, uTime: { value: 0 }, uVignette: { value: 0.55 },
-    uGrain: { value: 0.016 }, uAberration: { value: 0.0012 },
+    tDiffuse: { value: null }, uTime: { value: 0 }, uVignette: { value: 0.62 },
+    uGrain: { value: 0.014 }, uAberration: { value: 0.0013 },
   },
   vertexShader: /* glsl */`
     varying vec2 vUv;
@@ -112,7 +112,7 @@ const GradeShader = {
       float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
       col = mix(col, col * vec3(0.93, 0.985, 1.085), 0.22);
       col += vec3(0.0035, 0.0045, 0.010);
-      col = mix(vec3(lum), col, 1.06);
+      col = mix(vec3(lum), col, 1.12);
 
       float vig = smoothstep(0.28, 1.34, length(p * vec2(0.88, 1.0)));
       col *= mix(1.0, 0.68, vig * uVignette);
@@ -187,7 +187,7 @@ function initScene() {
   const renderPass = new RenderPass(scene, camera);
   composer.addPass(renderPass);
   composer.addPass(new ShaderPass(HDRSanitizeShader));
-  bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.16, 0.55, 0.86);
+  bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.18, 0.58, 0.86);
   composer.addPass(bloomPass);
   gradePass = new ShaderPass(GradeShader);
   composer.addPass(gradePass);
@@ -675,6 +675,18 @@ function resetJoystick() {
 
 function bindEvents() {
   document.body.classList.toggle('touch', state.touchMode);
+  let audioSuspendedForBackground = false;
+  let audioBlurTimer = null;
+  const suspendAudioInBackground = () => {
+    if (audioSuspendedForBackground) return;
+    audioSuspendedForBackground = true;
+    audio.setBackgroundPaused(true);
+  };
+  const resumeAudioFromBackground = () => {
+    if (!audioSuspendedForBackground) return;
+    audioSuspendedForBackground = false;
+    audio.setBackgroundPaused(false);
+  };
 
   dom.btnStart.addEventListener('click', beginExperience);
   $('btn-map').addEventListener('click', () => { if (state.paused) openChart(true); else if (state.playing) openChart(false); });
@@ -814,8 +826,21 @@ function bindEvents() {
     }
   });
   document.addEventListener('keyup', (e) => { state.keys.delete(e.code); });
-  window.addEventListener('blur', () => { state.keys.clear(); resetJoystick(); state.dragging = false; });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { state.keys.clear(); resetJoystick(); state.dragging = false; } });
+  window.addEventListener('blur', () => {
+    state.keys.clear(); resetJoystick(); state.dragging = false;
+    // 稍等一下：页面内控件之间的焦点切换不应被当成“进入后台”。
+    clearTimeout(audioBlurTimer);
+    audioBlurTimer = setTimeout(() => { suspendAudioInBackground(); }, 120);
+  });
+  window.addEventListener('focus', () => { clearTimeout(audioBlurTimer); resumeAudioFromBackground(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      state.keys.clear(); resetJoystick(); state.dragging = false;
+      suspendAudioInBackground();
+    } else {
+      resumeAudioFromBackground();
+    }
+  });
 }
 
 // ---------------------------------------------------------------------------

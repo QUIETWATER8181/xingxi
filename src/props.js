@@ -77,6 +77,71 @@ export function makeStreakTexture() {
   });
 }
 
+export function makeGalaxyTexture(seed = 1) {
+  const rng = mulberry32(seed * 9173 + 11);
+  return makeCanvasTexture(256, 256, (ctx, w, h) => {
+    ctx.clearRect(0, 0, w, h);
+    // 外圈弥散光
+    ctx.save(); ctx.translate(w / 2, h / 2); ctx.scale(1, 0.62);
+    let g = ctx.createRadialGradient(0, 0, 4, 0, 0, 122);
+    g.addColorStop(0, 'rgba(180,205,255,0.42)');
+    g.addColorStop(0.3, 'rgba(125,125,255,0.18)');
+    g.addColorStop(1, 'rgba(80,70,200,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 122, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    // 两条旋臂
+    const cols = ['rgba(130,220,255,', 'rgba(200,150,255,', 'rgba(255,165,225,'];
+    for (let arm = 0; arm < 2; arm++) {
+      for (let i = 0; i < 280; i++) {
+        const t = i / 280;
+        const r = 6 + t * 108;
+        const a = arm * Math.PI + t * 3.8 + (rng() - 0.5) * 0.32 + Math.sin(t * 8.0) * 0.12;
+        const x = w / 2 + Math.cos(a) * r + (rng() - 0.5) * 7;
+        const y = h / 2 + Math.sin(a) * r * 0.58 + (rng() - 0.5) * 5;
+        const c = cols[Math.floor(rng() * cols.length)];
+        const alpha = (1 - t * 0.85) * (0.25 + rng() * 0.55);
+        const rad = 1.1 + rng() * 2.6 * (1 - t * 0.4);
+        ctx.fillStyle = c + alpha.toFixed(3) + ')';
+        ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    // 亮核
+    ctx.save(); ctx.translate(w / 2, h / 2); ctx.scale(1, 0.72);
+    g = ctx.createRadialGradient(0, 0, 0, 0, 0, 36);
+    g.addColorStop(0, 'rgba(255,246,220,1)');
+    g.addColorStop(0.25, 'rgba(255,225,190,0.75)');
+    g.addColorStop(0.55, 'rgba(180,170,255,0.32)');
+    g.addColorStop(1, 'rgba(120,110,255,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 36, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    // 亮星点
+    for (let i = 0; i < 28; i++) {
+      const a = rng() * Math.PI * 2, r = rng() * 104;
+      ctx.fillStyle = 'rgba(255,255,255,' + (0.35 + rng() * 0.55).toFixed(3) + ')';
+      ctx.beginPath(); ctx.arc(w / 2 + Math.cos(a) * r, h / 2 + Math.sin(a) * r * 0.58, 0.7 + rng() * 1.3, 0, Math.PI * 2); ctx.fill();
+    }
+  }, { srgb: true });
+}
+
+export function makeWaterfallTexture() {
+  return makeCanvasTexture(64, 256, (ctx, w, h) => {
+    const img = ctx.createImageData(w, h);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const u = x / (w - 1), v = y / (h - 1);
+        const cx = 0.5 + Math.sin(v * 5.0) * 0.08;
+        const width = 0.22 + 0.16 * v;
+        const core = Math.exp(-Math.pow((u - cx) / width, 2) * 2.5);
+        const streak = 0.55 + 0.45 * Math.sin(u * 34.0 + v * 6.0) * Math.sin(v * 23.0 + u * 9.0);
+        const fade = Math.pow(1 - v, 0.8) * (0.4 + 0.6 * Math.min(1, v * 8.0));
+        const a = clamp(core * streak * fade * 1.25, 0, 1);
+        const i = (y * w + x) * 4;
+        img.data[i] = 255; img.data[i + 1] = 255; img.data[i + 2] = 255;
+        img.data[i + 3] = Math.round(a * 255);
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+  });
+}
+
 export function makePetalTexture() {
   return makeCanvasTexture(64, 64, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);
