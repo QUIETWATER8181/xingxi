@@ -567,6 +567,7 @@ function createWater(scene, renderer, heightTexture) {
       color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null },
       uTime: { value: 0 }, uHeightMap: { value: null }, uWorldSize: { value: TERRAIN_SIZE },
       uRipples: { value: ripples }, uGlow: { value: 1.0 },
+      uFoot: { value: new THREE.Vector3(0, 0, 0) },
       uDeepColor: { value: new THREE.Color(0x020716) }, uShallowColor: { value: new THREE.Color(0x0a2146) },
       uMoonDir: { value: MOON_POS.clone().normalize() },
     },
@@ -588,6 +589,7 @@ function createWater(scene, renderer, heightTexture) {
       uniform float uWorldSize;
       uniform float uGlow;
       uniform vec4 uRipples[6];
+      uniform vec3 uFoot;
       uniform vec3 uDeepColor;
       uniform vec3 uShallowColor;
       uniform vec3 uMoonDir;
@@ -618,17 +620,29 @@ function createWater(scene, renderer, heightTexture) {
         for (int i = 0; i < 6; i++) {
           vec4 r = uRipples[i];
           float age = t - r.z;
-          if (age > 0.0 && age < 4.5 && r.w > 0.001) {
+          if (age > 0.0 && age < 2.4 && r.w > 0.001) {
             vec2 dv = wp - r.xy;
             float dl = length(dv);
-            float rad = age * 1.65;
+            float rad = age * 1.25;
             float q = (dl - rad) * 1.8;
             float band = exp(-q * q);
-            float fade = exp(-age * 1.08) * r.w;
+            float fade = exp(-age * 1.55) * r.w;
             float wave = sin((dl - rad) * 11.0 - age) * band * fade;
             distortion += normalize(dv + vec2(1e-4)) * wave * 0.013;
             rippleGlow += band * fade * (0.36 + 0.36 * sin((dl - rad) * 11.0));
           }
+        }
+        // 始终跟随脚下的足下星环：让水波的中心明确落在相机正下方。
+        float footS = uFoot.z;
+        if (footS > 0.001) {
+          vec2 fdv = wp - uFoot.xy;
+          float fdl = length(fdv);
+          float fq = (fdl - 0.62) * 3.6;
+          float fband = exp(-fq * fq);
+          float fwave = sin(fdl * 22.0 - t * 3.2);
+          distortion += normalize(fdv + vec2(1e-4)) * fband * footS * 0.0045 * fwave;
+          rippleGlow += fband * footS * (0.16 + 0.22 * (0.5 + 0.5 * fwave));
+          rippleGlow += exp(-fdl * fdl * 5.5) * 0.07 * footS;
         }
 
         // 远处的水面几乎与视线平行，放大任何微小扰动都会在倒影纹理边缘形成锯齿；
@@ -1613,6 +1627,9 @@ export function createEnvironment(scene, renderer) {
     const arr = water.uniforms.uRipples.value;
     const i = water.index++ % arr.length;
     arr[i].set(x, z, time, strength);
+  };
+  env.setFoot = function setFoot(x, z, strength) {
+    water.uniforms.uFoot.value.set(x, z, strength);
   };
 
   return env;

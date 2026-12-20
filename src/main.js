@@ -33,7 +33,7 @@ const state = {
   discovered: loadProgress(),
   pos: new THREE.Vector3(START.x, 0, START.z), vel: new THREE.Vector3(),
   yaw: START.yaw, pitch: START.pitch, vy: 0, onGround: true, jumpRequested: false,
-  bobPhase: 0, bobAmount: 0, roll: 0, rollTarget: 0, stepDist: 0,
+  bobPhase: 0, bobAmount: 0, roll: 0, rollTarget: 0, stepDist: 0, footGlow: 0,
   keys: new Set(), joy: { x: 0, y: 0, active: false, id: null, cx: 0, cy: 0, radius: 44 },
   lookPointer: { id: null, x: 0, y: 0 },
   nearBeacon: null, interactKey: '', locationId: 'awaken',
@@ -625,7 +625,8 @@ function togglePhotoMode() {
 function resetPlayer(ripple = false) {
   state.pos.set(START.x, groundHeightAt(START.x, START.z), START.z);
   state.vel.set(0, 0, 0); state.vy = 0; state.onGround = true; state.jumpRequested = false;
-  state.yaw = START.yaw; state.pitch = START.pitch; state.bobPhase = 0; state.bobAmount = 0; state.roll = 0; state.rollTarget = 0; state.stepDist = 0;
+  state.yaw = START.yaw; state.pitch = START.pitch; state.bobPhase = 0; state.bobAmount = 0; state.roll = 0; state.rollTarget = 0; state.stepDist = 0; state.footGlow = 0;
+  if (world && world.setFoot) world.setFoot(0, 0, 0);
   state.locationId = ''; setLocationNow();
   if (ripple && world) world.addRipple(state.pos.x, state.pos.z, state.time, 0.8);
 }
@@ -884,7 +885,8 @@ function updatePlayer(dt, time) {
   const rightX = cy, rightZ = -sy;
   let desX = (fwdX * forward + rightX * right) * speed;
   let desZ = (fwdZ * forward + rightZ * right) * speed;
-  const accel = 1 - Math.exp(-dt * (moving ? 9.5 : 11.0));
+  // 更跟手的移动响应：转向时速度方向尽快对齐相机朝向，减少惯性带来的侧滑感。
+  const accel = 1 - Math.exp(-dt * (moving ? 18.0 : 14.0));
   state.vel.x += (desX - state.vel.x) * accel;
   state.vel.z += (desZ - state.vel.z) * accel;
 
@@ -923,11 +925,16 @@ function updatePlayer(dt, time) {
   // 走过的地方会留下一圈小小的星纹涟漪
   const moved = Math.hypot(state.vel.x, state.vel.z) * dt;
   if (state.onGround && moving) state.stepDist += moved;
-  if (state.onGround && state.stepDist > 1.28) {
+  if (state.onGround && state.stepDist > 1.05) {
     state.stepDist = 0;
     const onWater = heightAt(state.pos.x, state.pos.z) < 0.05;
     world.addRipple(state.pos.x, state.pos.z, time, onWater ? 0.95 : 0.48);
   }
+  // 足下星环：无论是否刚跨过一步，水面波纹中心始终跟随相机正下方。
+  const footOnWater = state.onGround && heightAt(state.pos.x, state.pos.z) < 0.05;
+  const footTarget = footOnWater ? (moving ? 1.0 : 0.42) : 0.0;
+  state.footGlow += (footTarget - state.footGlow) * (1 - Math.exp(-dt * 5));
+  if (world.setFoot) world.setFoot(state.pos.x, state.pos.z, state.footGlow);
 }
 
 function updateCamera(dt, time) {

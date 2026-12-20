@@ -47,6 +47,7 @@ export function createWorld(scene, renderer) {
   return {
     env, landmarks, update,
     addRipple: env.addRipple,
+    setFoot: env.setFoot,
     centers: {
       tree: new THREE.Vector3(PLATFORMS[2].x, PLATFORMS[2].base + 1.2, PLATFORMS[2].z),
       chimes: landmarks.chimes.centerWorld,
