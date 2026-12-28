@@ -219,7 +219,10 @@ function scheduleSurfaceRefresh(delay = 140) {
     if (!renderer || !composer || !state.ready) return;
     applySize();
     renderer.setRenderTarget(null);
-    renderer.setViewport(0, 0, renderer.domElement.width, renderer.domElement.height);
+    // 注意：renderer.setViewport 的参数是 CSS 像素，内部会再乘 pixelRatio。
+    // 这里必须传 CSS 尺寸，传 canvas.width/height（物理像素）会在 DPR≠1（如 Windows 150% 缩放）时
+    // 把默认帧缓冲视口放大，导致画面整体缩放并向右上偏移（准星与真实朝向错位）。
+    renderer.setViewport(0, 0, window.innerWidth, window.innerHeight);
     renderer.setScissorTest(false);
   }, delay);
 }
@@ -1075,8 +1078,9 @@ function frame(now) {
   }
   if (gradePass) gradePass.uniforms.uTime.value = state.time;
   // 每一帧都把默认帧缓冲的视口与裁剪状态恢复为整张画布，避免任何渲染通道留下局部区域。
+  // setViewport 以 CSS 像素为单位（内部再乘 pixelRatio），不能用 canvas.width/height 物理像素。
   renderer.setRenderTarget(null);
-  renderer.setViewport(0, 0, renderer.domElement.width, renderer.domElement.height);
+  renderer.setViewport(0, 0, window.innerWidth, window.innerHeight);
   renderer.setScissorTest(false);
   composer.render(dt);
   updatePerformance(rawDt);
