@@ -16,6 +16,8 @@ import {
 const $ = (id) => document.getElementById(id);
 const storageKey = 'noctiluca.progress.v1';
 const finaleKey = 'noctiluca.finaleSeen';
+// 消融开关（仅调试定位用，默认全开）：?bloom=0 & ?grade=0 & ?fog=0 & ?refl=0（?reflrate=N 为反射更新步长）。
+const AB = Object.fromEntries(new URLSearchParams(window.location.search));
 
 function loadProgress() {
   try {
@@ -40,6 +42,7 @@ const state = {
   // 上限固定在 1.5：不在游玩途中动态改分辨率，避免部分 GPU/合成器在高 DPI 切换时只重绘一部分画布。
   dpr: Math.min(window.devicePixelRatio || 1, 1.5),
   qualityReductions: 0, fpsAccum: 0, fpsFrames: 0, fpsAvg: 60,
+  ftRing: new Float32Array(180), ftIdx: 0, ftCount: 0, ftP95: 16.7,
   startTime: performance.now(), time: 0, lastHudUpdate: 0, lastLocationCheck: 0, lastDebugUpdate: 0,
   lastChimePlay: 0, lastGardenPlay: 0, lastTreePlay: 0, captionTimer: null, hintTimer: null,
   toastTimer: null, locationTimer: null, finaleTimer: null,
@@ -197,6 +200,11 @@ function initScene() {
   composer.addPass(new FXAAPass());
   composer.setPixelRatio(state.dpr);
   composer.setSize(window.innerWidth, window.innerHeight);
+
+  // 消融开关：默认全开；关闭某通道只影响该通道，用于一秒定位画面问题来源。
+  if (AB.bloom === '0') bloomPass.enabled = false;
+  if (AB.grade === '0') gradePass.enabled = false;
+  if (AB.fog === '0') scene.fog = null;
 
   return true;
 }
@@ -573,12 +581,17 @@ function updateDebugHud() {
   const sr = canvas.getBoundingClientRect();
   const rr = dom.reticle.getBoundingClientRect();
   const uf = world.env.water.uniforms.uFoot.value;
+  const rs = world.env.reflStats;
+  const reflText = rs ? (rs.ema < 0 ? '关' : `${rs.ema.toFixed(2)} ms`) : '-';
+  const reflOnText = world.env.water.uniforms.uRefl.value > 0.5 ? '开' : '关';
   dom.debugHud.textContent = [
     'F2 诊断（再按一次关闭）',
     `相机朝向: ${camHeading.toFixed(2)}°   实际移动方向: ${moveText}   偏差: ${diffText}`,
     `yaw: ${(state.yaw * 180 / Math.PI).toFixed(2)}°   camera.rotation.y: ${(camera.rotation.y * 180 / Math.PI).toFixed(2)}°   顺序: ${camera.rotation.order}`,
     `相机: (${camera.position.x.toFixed(2)}, ${camera.position.z.toFixed(2)})   身体: (${state.pos.x.toFixed(2)}, ${state.pos.z.toFixed(2)})   足环: (${uf.x.toFixed(2)}, ${uf.y.toFixed(2)})`,
     `画布中心: (${(sr.left + sr.width / 2).toFixed(1)}, ${(sr.top + sr.height / 2).toFixed(1)})   准星中心: (${(rr.left + rr.width / 2).toFixed(1)}, ${(rr.top + rr.height / 2).toFixed(1)})`,
+    `帧率: ${state.fpsAvg.toFixed(1)} fps   帧时p95: ${state.ftP95.toFixed(1)} ms   反射: ${reflText}`,
+    `通道: bloom ${bloomPass && bloomPass.enabled ? '开' : '关'} · grade ${gradePass && gradePass.enabled ? '开' : '关'} · fog ${scene.fog ? '开' : '关'} · refl ${reflOnText}`,
     `按键: ${[...state.keys].join(',') || '-'}   摇杆: (${state.joy.x.toFixed(2)}, ${state.joy.y.toFixed(2)})   指针锁定: ${state.locked}`,
   ].join('\n');
 }
@@ -1049,7 +1062,15 @@ function updateGameLogic(dt, time) {
 // ---------------------------------------------------------------------------
 function updatePerformance(rawDt) {
   if (!(rawDt > 0) || rawDt > 0.18) return;
+  state.ftRing[state.ftIdx] = rawDt * 1000;
+  state.ftIdx = (state.ftIdx + 1) % state.ftRing.length;
+  state.ftCount = Math.min(state.ftCount + 1, state.ftRing.length);
   state.fpsAccum += rawDt; state.fpsFrames++;
+  // 每 30 帧重算一次 p95 帧时（180 帧环形窗，约 1.5–3 秒）。
+  if (state.fpsFrames % 30 === 0 && state.ftCount > 8) {
+    const arr = Array.from(state.ftRing.subarray(0, state.ftCount)).sort((a, b) => a - b);
+    state.ftP95 = arr[Math.min(arr.length - 1, Math.floor(arr.length * 0.95))];
+  }
   if (state.fpsAccum >= 2.0) {
     state.fpsAvg = state.fpsFrames / state.fpsAccum;
     state.fpsAccum = 0; state.fpsFrames = 0;
@@ -1100,6 +1121,12 @@ function installDebugApi() {
         nearBeacon: state.nearBeacon ? state.nearBeacon.discovery.id : null,
         location: state.locationId, fps: state.fpsAvg, dpr: state.dpr, touch: state.touchMode,
         audioStarted: !!(audio && audio.started), muted: !!(audio && audio.muted),
+        perf: {
+          fps: state.fpsAvg, p95: state.ftP95,
+          reflMs: world && world.env && world.env.reflStats ? world.env.reflStats.ema : 0,
+          reflRenders: world && world.env && world.env.reflStats ? world.env.reflStats.renders : 0,
+          reflSkips: world && world.env && world.env.reflStats ? world.env.reflStats.skips : 0,
+        },
         render: renderer ? { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles } : null,
       };
     },

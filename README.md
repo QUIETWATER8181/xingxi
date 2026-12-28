@@ -127,6 +127,15 @@
 - **修复**：`frame()` 与 `scheduleSurfaceRefresh()` 中的 `setViewport` 改为传 CSS 像素（`window.innerWidth` / `window.innerHeight`），与 `renderer.setSize(w, h, false)` 保持一致。
 - **回归**：新增 `tools/test-dpr-viewport.mjs`（DPR 1 / 1.5、多种窗口尺寸），断言 GL 视口等于绘制缓冲尺寸且画布中心与准星中心重合；正前方标记探针在修复前 DPR 1.5 下渲染于 `(660, 220)`，修复后回到画布中心 `(442, 450)`。桌面 23/23、移动端 12/12、192 视角扫测、12 组俯仰对齐、足下星环全部通过。
 
+### 性能与可调试性（2026-12-28，借鉴《新宿决战》v006–v008 经验）
+
+- **反射开销定位**：镜海 Reflector 每帧把整个场景重渲到 1600×720+MSAA 的 RT，是水面机位下最大的单项 GPU 开销（消融实测 `?refl=0` 与默认对比：帧时中位 1.5ms → 0.8ms，反射约占一半）。
+- **修复（画质中性）**：反射 RT 降一档到 1280×576（像素省约 36%，倒影经畸变+菲涅尔混合采样，略软不可见）；默认每 2 帧刷新一次反射（水面有波纹与畸变，旧一帧倒影肉眼不可见；首帧必渲）。`?reflrate=1` 可强制每帧，`?refl=0` 完全关闭。每帧反射开销由约 1.3ms 降到约 0.4ms。
+- **fwidth 去闪烁**：地形苔藓/孢子噪声与水面闪斑改为按像素足迹（`fwidth`）渐归中性，消除中距离高频闪烁；近景零变化，中远景更干净（A/B 截图 `shots/ab-*-water/island-mid` 对比确认）。
+- **消融开关**：`?bloom=0 & ?grade=0 & ?fog=0 & ?refl=0` 逐通道关闭后处理/反射/雾，一秒定位画面问题来源（借鉴新宿 `?aa=0/?refl=0/?shad=0`）。
+- **F2 诊断浮层新增**：实时 fps、帧时 p95（180 帧环形窗）、反射通道耗时、四通道开关状态。
+- **回归**：新增 `tools/test-routes.mjs`（不用 teleport，真实按住 W 导航走到五处星迹并聆听，5/5 通过）、`tools/test-offline.mjs`（加载+游玩+星图全程外部请求=0）、`tools/test-dpr-viewport.mjs`（DPR 1/1.5 视口与准星居中）、`tools/perf-refl.mjs`（反射配置帧时对比）、`tools/ab-shots.mjs`（同机位 A/B 截图）。桌面 23/23、移动端 12/12、192 视角扫测、12 组俯仰对齐、足下星环全部通过。
+
 ### 视觉升级（2026-12-20）
 
 - **天空**：恒星增至 6,200 颗并强化亮星层次；新增两处程序化旋涡星系；极光帘幕增至 10 片，星云与银河带更浓；流星更频繁。
@@ -178,6 +187,8 @@ python tools\make_audio.py
 node tools\test-flow.mjs
 node tools\test-mobile.mjs
 node tools\test-dpr-viewport.mjs
+node tools\test-routes.mjs
+node tools\test-offline.mjs
 ```
 
 > 在本机受限的 Windows 沙箱中，Node 子进程管道可能被禁止，因此 `build.ps1` 直接调用 esbuild CLI，并用 PowerShell 完成内联；`build.mjs` 留给普通环境作为替代。

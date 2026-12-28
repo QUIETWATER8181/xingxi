@@ -517,13 +517,18 @@ function createTerrain(scene) {
         }
       `)
       .replace('#include <emissivemap_fragment>', /* glsl */`#include <emissivemap_fragment>
-        float tN = tNoise(vTerrainPos.xz * 1.6) * 0.62 + tNoise(vTerrainPos.xz * 5.2) * 0.38;
+        vec2 tfw = fwidth(vTerrainPos.xz);
+        float tPx = max(tfw.x, tfw.y);
+        float tDetail = 1.0 - smoothstep(0.035, 0.12, tPx);
+        float tHi = mix(0.5, tNoise(vTerrainPos.xz * 5.2), tDetail);
+        float tN = tNoise(vTerrainPos.xz * 1.6) * 0.62 + tHi * 0.38;
         float tMoss = smoothstep(0.44, 0.72, tN);
         diffuseColor.rgb *= 0.86 + 0.26 * tMoss;
         diffuseColor.rgb += vec3(0.010, 0.024, 0.036) * smoothstep(0.58, 0.82, tN);
         totalEmissiveRadiance += diffuseColor.rgb * 0.20;
         vec2 tCell = floor(vTerrainPos.xz * 6.0);
-        float tSpore = smoothstep(0.982, 1.0, tHash(tCell + floor(vTerrainPos.xz * 1.3)));
+        float tSporeFade = 1.0 - smoothstep(0.05, 0.16, tPx);
+        float tSpore = smoothstep(0.982, 1.0, tHash(tCell + floor(vTerrainPos.xz * 1.3))) * tSporeFade;
         float tFade = 1.0 - smoothstep(24.0, 58.0, length(vTerrainPos.xz - cameraPosition.xz));
         totalEmissiveRadiance += vec3(0.20, 0.52, 0.88) * tSpore * (0.35 + 0.65 * tFade) * 0.95;
       `);
@@ -560,6 +565,10 @@ function createTerrain(scene) {
 function createWater(scene, renderer, heightTexture) {
   const ripples = [];
   for (let i = 0; i < 6; i++) ripples.push(new THREE.Vector4(0, 0, -100, 0));
+  // 反射消融/步长开关：?refl=0 完全关闭反射；?reflrate=N 为更新步长（默认每 2 帧一次）。
+  const qRef = new URLSearchParams(window.location.search);
+  const REFL_OFF = qRef.get('refl') === '0';
+  const REFL_RATE = Math.max(1, Math.round(Number(qRef.get('reflrate')) || 2));
 
   const waterShader = {
     name: 'NoctilucaWater',
@@ -568,6 +577,7 @@ function createWater(scene, renderer, heightTexture) {
       uTime: { value: 0 }, uHeightMap: { value: null }, uWorldSize: { value: TERRAIN_SIZE },
       uRipples: { value: ripples }, uGlow: { value: 1.0 },
       uFoot: { value: new THREE.Vector3(0, 0, 0) },
+      uRefl: { value: REFL_OFF ? 0 : 1 },
       uDeepColor: { value: new THREE.Color(0x020716) }, uShallowColor: { value: new THREE.Color(0x0a2146) },
       uMoonDir: { value: MOON_POS.clone().normalize() },
     },
@@ -590,6 +600,7 @@ function createWater(scene, renderer, heightTexture) {
       uniform float uGlow;
       uniform vec4 uRipples[6];
       uniform vec3 uFoot;
+      uniform float uRefl;
       uniform vec3 uDeepColor;
       uniform vec3 uShallowColor;
       uniform vec3 uMoonDir;
@@ -649,6 +660,9 @@ function createWater(scene, renderer, heightTexture) {
         // 因此让扰动随距离淡出，并把投影坐标轻轻夹在纹理内部。
         float camDist = length(vWorldPos.xz - cameraPosition.xz);
         distortion *= mix(0.10, 1.0, 1.0 - smoothstep(65.0, 220.0, camDist));
+        // fwidth 感知的闪斑淡出：像素足迹变大（远处）时让高频闪斑渐归中性，消除中距离闪烁。
+        vec2 wfw = fwidth(wp);
+        float gPx = 1.0 - smoothstep(0.06, 0.22, max(wfw.x, wfw.y));
         vec2 ruv = clamp(vUv.xy / vUv.w + distortion, vec2(0.001), vec2(0.999));
         vec3 refl = texture2D(tDiffuse, ruv).rgb;
 
@@ -660,7 +674,9 @@ function createWater(scene, renderer, heightTexture) {
         float fres = pow(1.0 - clamp(V.y, 0.0, 1.0), 3.0);
         float mixRefl = mix(0.62, 0.96, fres);
         vec3 base = mix(uDeepColor, uShallowColor, smoothstep(-1.4, 0.0, terrainH) * 0.36 + 0.16);
-        vec3 col = mix(base, refl, mixRefl);
+        // uRefl=0 时完全不混入反射（分支避免未初始化 RT 的 NaN 经 mix 系数 0 泄漏）。
+        float rf = mixRefl * uRefl;
+        vec3 col = (rf > 0.001) ? mix(base, refl, rf) : base;
         col *= vec3(0.94, 0.98, 1.12);
 
         float sw = fbm2g(wp * 0.16 + vec2(t * 0.017, -t * 0.011));
@@ -671,7 +687,7 @@ function createWater(scene, renderer, heightTexture) {
         float hsh = hash21(cell + floor(t * 1.35));
         float glint = smoothstep(0.988, 1.0, hsh)
                     * smoothstep(0.72, 0.98, noise2(wp * 3.0 + vec2(t * 0.9, t * 0.7)));
-        col += vec3(0.68, 0.84, 1.0) * glint * 0.42 * (1.0 - smoothstep(100.0, 260.0, camDist));
+        col += vec3(0.68, 0.84, 1.0) * glint * 0.42 * gPx * (1.0 - smoothstep(100.0, 260.0, camDist));
 
         float shimmer = 0.65 + 0.35 * sin(t * 1.5 + wp.x * 1.8 + wp.y * 1.3);
         col += vec3(0.10, 0.58, 0.78) * shoreBand * shimmer * 0.56 * uGlow;
@@ -683,8 +699,9 @@ function createWater(scene, renderer, heightTexture) {
   };
 
   const aspect = window.innerWidth / Math.max(1, window.innerHeight);
-  const texH = 720;
-  const texW = clamp(Math.round(texH * aspect), 960, 1600);
+  // 反射 RT 降一档（新宿决战 v008 同套路）：倒影经畸变+菲涅尔混合采样，略软不可见；像素省约 36%。
+  const texH = 576;
+  const texW = clamp(Math.round(texH * aspect), 768, 1280);
   const water = new Reflector(new THREE.PlaneGeometry(6400, 6400), {
     clipBias: 0.003,
     textureWidth: texW,
@@ -702,7 +719,23 @@ function createWater(scene, renderer, heightTexture) {
   water.material.uniforms.uMoonDir.value = MOON_POS.clone().normalize();
   water.material.uniforms.uRipples.value = ripples;
   scene.add(water);
-  return { mesh: water, uniforms: water.material.uniforms, ripples, index: 0 };
+
+  // 反射更新步长与计时：默认每 2 帧刷新一次（水面有波纹与畸变，旧一帧的倒影肉眼不可见）；
+  // 首帧必渲（避免空 RT），?refl=0 时彻底跳过反射通道渲染。计时写入 reflStats 供 F2/自动化读取。
+  const reflStats = { ema: REFL_OFF ? -1 : 0, renders: 0, skips: 0 };
+  let tick = 0;
+  const baseOBR = water.onBeforeRender;
+  water.onBeforeRender = function (renderer, sceneArg, cameraArg) {
+    if (REFL_OFF) return;
+    tick++;
+    if (tick > 1 && tick % REFL_RATE !== 0) { reflStats.skips++; return; }
+    const t0 = performance.now();
+    baseOBR.call(this, renderer, sceneArg, cameraArg);
+    const ms = performance.now() - t0;
+    reflStats.renders++;
+    reflStats.ema += (ms - reflStats.ema) * 0.08;
+  };
+  return { mesh: water, uniforms: water.material.uniforms, ripples, index: 0, reflStats };
 }
 
 // ---------------------------------------------------------------------------
@@ -1541,6 +1574,7 @@ export function createEnvironment(scene, renderer) {
 
   const water = createWater(scene, renderer, terrain.heightTexture);
   env.water = water;
+  env.reflStats = water.reflStats;
   env.timeUniforms.push(water.uniforms.uTime);
 
   const paths = createPaths(scene, env);
