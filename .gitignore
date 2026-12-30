@@ -1,16 +1,6 @@
-# 依赖与构建产物
-node_modules/
-dist/
-*.log
-
-# 本地调试产物（截图、性能采样、临时配置）
+﻿node_modules/
 shots/
-packaging/
-*.pid
-chrome-profile/
-
-# 系统与编辑器
-.DS_Store
-Thumbs.db
-.vscode/
-.idea/
+dist/_bundle.js
+dist/_style.css
+*.blend1
+__pycache__/

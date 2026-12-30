@@ -1,11 +1,12 @@
 // 星汐 · 世界总装：把天空、镜海、地形、地标与灯光放在同一片夜色里。
 import * as THREE from 'three';
-import { PLATFORMS } from './terrain.js';
+import { PLATFORMS, heightAt } from './terrain.js';
 import { createEnvironment } from './environment.js';
+import { createV2Landmarks } from './v2landmarks.js';
 import { createLandmarks } from './landmarks.js';
 import { updateCrystalMaterials } from './props.js';
 
-export function createWorld(scene, renderer) {
+export function createWorld(scene, renderer, assets = {}) {
   scene.fog = new THREE.FogExp2(0x0e1336, 0.0058);
   scene.background = new THREE.Color(0x03050f);
 
@@ -19,7 +20,17 @@ export function createWorld(scene, renderer) {
   scene.add(rim);
 
   const env = createEnvironment(scene, renderer);
-  const landmarks = createLandmarks(scene, env);
+  // Blender 地形接管可见地形；heightAt 仍是水面高度图与行走碰撞的解析真源。
+  if (assets.terrain && assets.terrain.scene) {
+    env.terrain.mesh.visible = false;
+    const terrain = assets.terrain.scene;
+    terrain.name = 'GLB_Terrain';
+    scene.add(terrain);
+    env.terrainGLB = terrain;
+  }
+  const landmarks = assets.landmarks && assets.landmarks.scene
+    ? createV2Landmarks(scene, env, assets.landmarks)
+    : createLandmarks(scene, env);
 
   // 少量真实点光源，给水晶、枝干与石台一层有方向的月光。
   const lights = [
@@ -40,19 +51,20 @@ export function createWorld(scene, renderer) {
 
   function update(dt, time, camera, playerPos, discoveredSet) {
     env.update(dt, time, camera);
-    landmarks.update(dt, time, playerPos, discoveredSet);
+    if (landmarks) landmarks.update(dt, time, playerPos, discoveredSet);
     updateCrystalMaterials(time);
   }
 
   return {
     env, landmarks, update,
+    heightAt,
     addRipple: env.addRipple,
     setFoot: env.setFoot,
     centers: {
       tree: new THREE.Vector3(PLATFORMS[2].x, PLATFORMS[2].base + 1.2, PLATFORMS[2].z),
-      chimes: landmarks.chimes.centerWorld,
-      orrery: landmarks.orrery.centerWorld,
-      garden: landmarks.garden.centerWorld,
+      chimes: landmarks ? landmarks.chimes.centerWorld : new THREE.Vector3(),
+      orrery: landmarks ? landmarks.orrery.centerWorld : new THREE.Vector3(),
+      garden: landmarks ? landmarks.garden.centerWorld : new THREE.Vector3(),
       heart: new THREE.Vector3(PLATFORMS[1].x, PLATFORMS[1].base + 1.2, PLATFORMS[1].z),
     },
   };

@@ -735,7 +735,13 @@ function createWater(scene, renderer, heightTexture) {
     reflStats.renders++;
     reflStats.ema += (ms - reflStats.ema) * 0.08;
   };
-  return { mesh: water, uniforms: water.material.uniforms, ripples, index: 0, reflStats };
+  function setReflectScale(scale) {
+    const rt = water.getRenderTarget ? water.getRenderTarget() : null;
+    if (!rt) return;
+    const s = clamp(scale, 0.55, 1.0);
+    rt.setSize(Math.max(640, Math.round(1280 * s)), Math.max(320, Math.round(576 * s)));
+  }
+  return { mesh: water, uniforms: water.material.uniforms, ripples, index: 0, reflStats, setReflectScale };
 }
 
 // ---------------------------------------------------------------------------
@@ -1574,6 +1580,7 @@ export function createEnvironment(scene, renderer) {
 
   const water = createWater(scene, renderer, terrain.heightTexture);
   env.water = water;
+  env.setReflectScale = water.setReflectScale;
   env.reflStats = water.reflStats;
   env.timeUniforms.push(water.uniforms.uTime);
 

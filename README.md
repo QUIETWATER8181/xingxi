@@ -1,206 +1,154 @@
-# 星汐 · NOCTILUCA
+# 星汐 · NOCTILUCA v2（Blender 资产管线重建）
 
-> 在群星落潮的地方，慢慢走。
+> 重建日期：2026-12-30  
+> 工作目录：`C:\杂七杂八的素材\星汐\noctiluca-v2`  
+> 旧版目录保持只读、未改动：`C:\杂七杂八的素材\星汐`、`C:\Users\tiann\Downloads\noctiluca-studio`、`C:\Users\tiann\Downloads\xingxi-repo`
 
-一个可以真正走进去的实时 3D 星空梦境。你从「初醒之岸」醒来，沿发光的星径穿过镜海，在五处地标收集星迹：会落下愿望的**萤梦树**、风一过就唱歌的**风铃原**、把时间放慢的**眠星仪**，以及藏在星环背后的**回声花园**。集齐五枚星迹后，星海会记得你。
+## 1. 怎么打开
 
-整个梦境是一个**单文件 HTML**：无外部图片、无外部模型、无网络请求。实时场景由 Three.js 与手写 GLSL 驱动，主视觉由 Blender 4.5 离线渲染，环境配乐由 Python 合成。
+直接双击：
 
-![星汐标题页](预览-标题页.png)
-
-## 立刻进入
-
-- **双击 `index.html`**（推荐 Chrome / Edge，并开启硬件加速）。
-- 或者双击 **`启动星汐.cmd`**，它会用默认浏览器打开同一个文件。
-- 点击「开始漫游」后，浏览器会请求锁定鼠标；如果锁定被拒绝，仍可**按住鼠标左键拖动环顾**。
-- 建议佩戴耳机。第一次点击后才会开始播放 96 秒无缝环境配乐（浏览器自动播放策略）。
-- 手机/平板也支持：左侧摇杆行走，右侧滑动环顾，靠近星碑后轻触右下角的「聆听」。
-
-> 克隆仓库后直接打开即可：`git clone https://github.com/QUIETWATER8181/xingxi.git`，然后双击其中的 `index.html`。也可以把仓库开启 GitHub Pages，用在线地址直接游玩。
-
-## 操作
-
-| 操作 | 按键 |
-| --- | --- |
-| 行走 | `W A S D` / 方向键 |
-| 环顾 | 鼠标（点击后自动锁定；未锁定时按住左键拖动） |
-| 逐光（加速） | 按住 `Shift` |
-| 轻跃 | `Space` |
-| 聆听星语 / 重温 | 靠近发光的星碑，按 `E` |
-| 展开 / 合上星图 | `Tab` |
-| 静音 / 开启声境 | `M` |
-| 留影模式（隐藏界面） | `H` |
-| 暂停 / 返回 | `Esc` |
-| 朝向/移动诊断浮层 | `F2` |
-
-- 走过水面与浅滩会留下星纹涟漪；跳起再落下会激起更大的一圈。
-- 星迹进度会自动保存在浏览器 `localStorage` 中；下次打开可以从标题页「继续漫游」。
-- 星图会记录已聆听的地标，并给未抵达的地标一句诗意的方向提示。
-- 靠近风铃原、萤梦树或回声花园时，会听见随距离与位置变化的即兴风铃。
-
-## 这里有什么
-
-| 星迹 | 位置与体验 |
-| --- | --- |
-| **初醒之岸** | 出发点。月白拱门框住远处的带环巨月，脚下是会呼吸星纹的石台。 |
-| **萤梦树** | 西侧岛心。深靛蓝枝干里流着青色叶脉，上千枚光点组成树冠，光丝垂落，花瓣缓缓飘散。 |
-| **风铃原** | 东侧。七根弯成拱形的金属枝上垂着 21 枚发光水晶，走近时会摇动并响起五声音阶。 |
-| **眠星仪** | 北端。四重浑天环、刻度、行星轨道、中央星与四座护卫星碑围成一架会旋转的天文仪器。 |
-| **回声花园** | 眠星仪东侧的秘密花园。十二朵发光莲花会随你的靠近逐渐打开，花瓣之间飘着细碎花光。 |
-
-此外还有：带环巨月与月晕、极光帘幕、星云与银河带、约 6,200 颗恒星、两处旋涡星系、巡游的星鳐、更频繁的流星、地平线云层、镜海倒影、水面薄雾、星莲灯、游动的光鲤、上升的浮空灯、星草、水晶簇、星苔小花、萤火与浮尘、可拾级而上的石台、以及由星图、终章与留影模式组成的完整体验。
-
-| 游戏实况 | 回声花园 |
-| --- | --- |
-| ![开始漫游](预览-标题页.png) | ![回声花园](预览-回声花园.png) |
-| **眠星仪** | **星图** |
-| ![眠星仪](预览-眠星仪.png) | ![星图](预览-星图.png) |
-| **初醒之岸（实机）** | **镜海** |
-| ![初醒之岸](预览-初醒之岸.png) | ![镜海](预览-镜海.png) |
-
-### Blender 主视觉
-
-![Blender Cycles 主视觉](主视觉-Blender.png)
-
-这张 2560×1440 的主视觉由 **Blender 4.5.9 LTS（bpy 作为 Python 模块）** 在 Cycles CPU 上以 72 samples + OpenImageDenoise 离线渲染，耗时约 185 秒。它展示了同一世界观的另一面：萤梦树、眠星仪、风铃水晶、带环巨月与镜海倒影。完整 `.blend` 与可复现渲染脚本在仓库的 `blender/` 目录中。
-
-## 技术与实现
-
-### 实时梦境（Three.js r187 + 手写 GLSL）
-
-- **天空**：程序化天穹着色器，3D FBM 生成星云、银河带与尘埃；约 4,400 个带闪烁的点星；八片弯曲极光帘幕；10 余层地平线云。
-- **巨月**：程序化月海、月坑、月面边缘光与双层月晕；倾斜的宽窄月环由多层同心环着色器组成。
-- **镜海**：`Reflector` 实时平面倒影 + 自定义水面着色器，包含方向波扰动、菲涅尔反射、岸线荧光、浮游光纹与六道动态涟漪；脚步、跳跃会真实扰动倒影。
-- **大地**：解析高度函数 `heightAt(x,z)` 同时驱动地形网格、行走碰撞、星径、植被散布与地标摆放；自定义地形着色器叠加苔藓噪声、星苔光点与自发光。
-- **地标**：全部用代码搭建，没有外部模型。包括弯曲枝干（沿 Catmull-Rom 曲线生成的渐变管）、树冠光点、垂丝、花瓣粒子、风铃摆、浑天环、莲花花瓣开合、星碑与符文石台等。
-- **后期**：HDR 半浮点渲染管线 → HDR 非有限值净化 → UnrealBloom → 自定义电影调色（暗角、冷色阴影、轻微色散、胶片颗粒）→ Neutral 色调映射 → FXAA。
-- **性能与稳定性**：渲染像素比上限固定为 1.5，不在游玩途中动态切换分辨率；开启 `preserveDrawingBuffer`，每帧重置视口/裁剪状态，并在指针锁定、窗口重新获得焦点时刷新画布表面。测试机（RTX 5060 Laptop，Chrome 无头，1463×854 CSS）在 DPR 1.5 下约 105–140 fps，DPR 1.75 下约 137 fps。
-- **界面**：纯 HTML/CSS/JS。标题页、罗盘、位置、星图、终章、暂停、留影模式、触屏摇杆与交互按钮均为响应式设计。
-
-### 声音
-
-- **环境配乐**：原创 96 秒无缝循环，AAC-LC 48 kHz 立体声，约 2.0 MB，已以 base64 内嵌进单文件。B 小调 / D 大调色彩、B 小调五声音阶、无鼓点、无人声；8 段 12 秒和声（Bm(add9) → Gmaj9 → Dadd9 → Aadd9 → Bm11 → Em9 → Dmaj9 → F#m11），三层失谐正弦 pad、潮汐噪声、稀疏玻璃钟琴与长混响。环形合成保证首尾无缝。
-- **即兴风铃**：Web Audio API 实时合成。探索时按所在位置与邻近地标触发，拥有独立声像、衰减与混响；聆听星迹与终章时会奏出不同的五声琶音。
-- **后台自动静音**：页面切到后台、标签页隐藏、窗口最小化或失去焦点时，配乐与风铃会自动暂停；回到页面时恢复之前的播放状态（原本静音则保持静音）。
-- 标题页按钮上的小灯、星图与界面动画都尊重 `prefers-reduced-motion`。
-
-### Blender
-
-- Blender 4.5.9 LTS 以 `bpy` Python 模块方式运行（原 Codex 项目中已安装的独立虚拟环境），不需要单独安装 `blender.exe`。
-- `blender/render_poster.py` 是确定性的场景生成与渲染脚本；`blender/noctiluca.blend` 是保存好的工程（196 个对象、11 个集合、3 张已打包贴图）。
-- 渲染配置：Cycles CPU、72 samples、adaptive sampling、OpenImageDenoise、AgX Medium High Contrast、2560×1440。
-- 主视觉是静态离线渲染，不参与网页实时渲染；网页中的场景是独立的实时 3D 实现。
-
-## 验证记录
-
-- **桌面端全流程**：23/23 通过（首次进入、自动点亮初醒之岸、行走/冲刺/跳跃、五处星迹聆听、星图开关、终章、声境开关、留影模式、暂停/继续）。
-- **移动端**：12/12 通过（390×844 触屏环境、触摸拖动环顾、虚拟摇杆、星图适配、触屏聆听、终章与继续）。
-- **黑屏回归**：8 个位置 × 24 个朝向 = 192 个视角扫测，0 个黑屏；专项复现并验证了高 DPI 下初醒之岸石台朝向东北的回声视角，以及 DPR 1.5/1.75 切换后的画面。
-- **额外验证**：环境音乐实际播放且 `duration=96s`；暂停→星图→返回暂停→继续；刷新后星迹进度保留；DPR 1.5 性能采样约 120 fps（视觉升级后）；页面隐藏/失焦自动暂停音乐、回到前台恢复；`tools/test-dpr-viewport.mjs` 验证 DPR 1 / 1.5 下 GL 视口与画布尺寸一致、准星与画布中心重合。
-- 测试在 Chrome 158 无头 + CDP 下执行；完整测试脚本位于仓库的 `tools/` 目录。
-
-### 黑屏修复记录
-
-- **根因**：极光帘幕片元着色器里的 `pow(1.0 - v, 1.55)` 在个别视角与 GPU 插值下底数可能略小于 0，从而产生 NaN；倒影把 NaN 带入 HDR 缓冲后，`UnrealBloomPass` 的模糊会把它扩散到整帧，表现为全黑或只剩一条画面。
-- **修复**：对极光与星碑光柱的 `pow` 底数做 `clamp`；在 RenderPass 与 Bloom 之间加入 HDR 净化通道，清除非有限值并限制到 24；同时移除覆盖在 WebGL 画布上的 `backdrop-filter`、把 DPR 上限固定为 1.5、保留绘制缓冲、每帧重置视口/裁剪状态，并在焦点或指针锁变化时刷新画布。
-- **回归**：新增 192 个视角扫测（`tools/test-sweep.mjs`）与高 DPI 初醒之岸专项测试（`tools/repro-black2.mjs`）；两者均通过。
-
-### 相机/身体对齐修复
-
-- **现象**：在水面上行走并低头时，脚步涟漪偏向右侧；WASD 移动方向与相机朝向有轻微错位。
-- **根因**：移动方向本身是正确的（实测四个朝向对齐度均为 1.000）；错位来自走动时叠加在相机上的横向摆动 `sway`（写死在世界 X 轴、未随相机朝向旋转）与侧倾 `roll`，它们让相机偏离身体正上方。
-- **修复**：相机严格固定在身体正上方——移除 `sway` 与 `roll`，上下 `bob` 幅度减至约一半。实测行走中相机与身体的水平偏移为 0。
-- **回归**：新增 `tools/verify-camera-fix.mjs`；桌面 23/23、移动端 12/12、192 视角扫测全部通过。
-
-### 足下星环与移动响应（2026-12-20）
-
-- **反馈**：在水上向前走时感觉有点向右偏，低头时水波似乎出现在相机右侧而不是脚下。
-- **排查**：实测相机坐标与身体坐标一致，四个朝向的相机前向与实际位移对齐度均为 1.0000；原来的脚步涟漪每走 1.28m 才在当前位置生成一次，且会留在身后并扩散 4.5 秒，所以低头时看到的是“尾迹”而不是脚下；同时移动速度的平滑惯性会让转向时略有侧滑感。
-- **修复**：在水面着色器里新增 `uFoot` 足下星环——星环中心每一帧都绑定相机/身体正下方，移动时更亮、站立时轻轻呼吸、上岸自动淡出；脚步尾迹半径扩张由 1.65→1.25 m/s、寿命由 4.5→2.4 秒、衰减加快，步距由 1.28→1.05m；移动加速响应由 9.5→18、停止由 11→14，让转向更跟手。
-- **进一步加固**：WASD 的前进方向改为每帧直接取 `camera.getWorldDirection()` 的水平投影（不再依赖另一个角度变量）；指针锁切换时清空按键与摇杆，避免残留输入。按 `F2` 可打开诊断浮层，实时显示相机朝向、实际移动方向、偏差角度、按键/摇杆、相机/身体/足环坐标与画布/准星中心。
-- **回归**：`tools/verify-foot-ring.mjs` 验证了开阔水面上 `uFoot` 与相机位置一致、四朝向对齐度 1.0000；`tools/test-pitch-align.mjs` 在 12 组 yaw×pitch 组合下偏差均为 0.00°；桌面 23/23、192 视角扫测通过。
-
-### 高 DPI 视口错位修复（2026-12-28）
-
-- **反馈**：用户多次反馈按 W 时“略微往右偏”、低头时水波出现在相机右侧；`F2` 诊断浮层显示相机朝向与实际移动方向偏差 `0.00°`，但感受依旧。此前的无头测试都在 DPR=1 下进行，无法复现。
-- **根因**：`renderer.setViewport(0, 0, canvas.width, canvas.height)` 传入的是物理像素，而 three.js 的 `setViewport` 以 CSS 像素为单位、内部会再乘一次 `pixelRatio`。DPR=1 时乘 1 无影响；在系统缩放 150%（DPR 1.5）的机器上，默认帧缓冲视口被放大 1.5 倍（1327×1360 的画布得到 1991×2040 的视口），最终画面被放大并向右上偏移：相机真实朝向（移动方向）落在画布中心的右上方，准星仍在画布中心，于是按 W 时朝准星右前方走、足下星环出现在准星右侧。
-- **修复**：`frame()` 与 `scheduleSurfaceRefresh()` 中的 `setViewport` 改为传 CSS 像素（`window.innerWidth` / `window.innerHeight`），与 `renderer.setSize(w, h, false)` 保持一致。
-- **回归**：新增 `tools/test-dpr-viewport.mjs`（DPR 1 / 1.5、多种窗口尺寸），断言 GL 视口等于绘制缓冲尺寸且画布中心与准星中心重合；正前方标记探针在修复前 DPR 1.5 下渲染于 `(660, 220)`，修复后回到画布中心 `(442, 450)`。桌面 23/23、移动端 12/12、192 视角扫测、12 组俯仰对齐、足下星环全部通过。
-
-### 性能与可调试性（2026-12-28，借鉴《新宿决战》v006–v008 经验）
-
-- **反射开销定位**：镜海 Reflector 每帧把整个场景重渲到 1600×720+MSAA 的 RT，是水面机位下最大的单项 GPU 开销（消融实测 `?refl=0` 与默认对比：帧时中位 1.5ms → 0.8ms，反射约占一半）。
-- **修复（画质中性）**：反射 RT 降一档到 1280×576（像素省约 36%，倒影经畸变+菲涅尔混合采样，略软不可见）；默认每 2 帧刷新一次反射（水面有波纹与畸变，旧一帧倒影肉眼不可见；首帧必渲）。`?reflrate=1` 可强制每帧，`?refl=0` 完全关闭。每帧反射开销由约 1.3ms 降到约 0.4ms。
-- **fwidth 去闪烁**：地形苔藓/孢子噪声与水面闪斑改为按像素足迹（`fwidth`）渐归中性，消除中距离高频闪烁；近景零变化，中远景更干净（A/B 截图 `shots/ab-*-water/island-mid` 对比确认）。
-- **消融开关**：`?bloom=0 & ?grade=0 & ?fog=0 & ?refl=0` 逐通道关闭后处理/反射/雾，一秒定位画面问题来源（借鉴新宿 `?aa=0/?refl=0/?shad=0`）。
-- **F2 诊断浮层新增**：实时 fps、帧时 p95（180 帧环形窗）、反射通道耗时、四通道开关状态。
-- **回归**：新增 `tools/test-routes.mjs`（不用 teleport，真实按住 W 导航走到五处星迹并聆听，5/5 通过）、`tools/test-offline.mjs`（加载+游玩+星图全程外部请求=0）、`tools/test-dpr-viewport.mjs`（DPR 1/1.5 视口与准星居中）、`tools/perf-refl.mjs`（反射配置帧时对比）、`tools/ab-shots.mjs`（同机位 A/B 截图）。桌面 23/23、移动端 12/12、192 视角扫测、12 组俯仰对齐、足下星环全部通过。
-
-### 视觉升级（2026-12-20）
-
-- **天空**：恒星增至 6,200 颗并强化亮星层次；新增两处程序化旋涡星系；极光帘幕增至 10 片，星云与银河带更浓；流星更频繁。
-- **水面与氛围**：新增 9 层低空薄雾、30 片星莲灯、6 条沿环形水道游动的光鲤（带摆尾动画）、74 盏缓缓上升的浮空灯。
-- **陆地**：萤梦树树冠中心增至 12 组、光点约 1,800 枚，垂落光丝 26 条、落花 220 片、树间萤火 150 枚；各岛新增实例化岩石，岛面更有层次。
-- **后期**：Bloom 强度 0.18、半径 0.58、阈值 0.86；Neutral 色调映射下提高饱和度与暗角，让夜色更深、发光体更通透。
-- **后台音频**：新增页面隐藏 / 窗口失焦自动暂停与恢复逻辑（见“声音”一节）。
-- **验证**：DPR 1.5 下无头 Chrome 实测约 120 fps；桌面 23/23、移动端 12/12、192 视角扫测 0 失败；`tools/verify-upgrade.mjs` 验证了隐藏/失焦暂停与恢复。
-
-## 文件清单
-
-| 文件 | 说明 |
-| --- | --- |
-| `index.html` | **可直接游玩的单文件成品**（约 3.3 MB，含内嵌音乐） |
-| `启动星汐.cmd` | 双击用默认浏览器打开成品 |
-| `README.md` | 本说明 |
-| `预览-标题页.png` | 实时场景标题页截图（1440×900） |
-| `预览-回声花园.png` | 实时场景截图（1440×900） |
-| `预览-眠星仪.png` | 实时场景截图（1440×900） |
-| `预览-星图.png` | 星图界面截图（1440×900） |
-| `预览-初醒之岸.png` | 升级后的实时场景截图（1440×900） |
-| `预览-镜海.png` | 升级后的镜海与月汀视角（1440×900） |
-| `主视觉-Blender.png` | Blender Cycles 离线主视觉（2560×1440） |
-| `THIRD_PARTY_NOTICES.txt` | 开源许可说明 |
-| `src/` | 实时场景源码（Three.js + 手写 GLSL） |
-| `tools/` | 打包、配乐生成与自动化测试脚本 |
-| `public/` | 环境配乐素材（`ambient.m4a`）与说明 |
-| `blender/` | Blender `.blend` 工程、主视觉与离线渲染脚本 |
-| `package.json` | 前端依赖与构建脚本 |
-
-## 重新生成（仓库内）
-
-需要 Node.js 18+、npm、Python 3.10+（含 numpy）以及 ffmpeg。Blender 部分还需要可用的 `bpy` 4.5 环境（原机路径为 `C:\杂七杂八的素材\格物社AIagent开发\_testhome\astra271\blender\.venv\Scripts\python.exe`）。
-
-```powershell
-# 1) 安装前端依赖
-npm install
-
-# 2) 打包单文件 HTML（会内嵌 public/ambient.m4a）
-powershell -NoProfile -ExecutionPolicy Bypass -File tools\build.ps1
-
-# 3) 重新生成环境配乐（可选）
-python tools\make_audio.py
-
-# 4) 重新渲染 Blender 主视觉（可选）
-& "C:\杂七杂八的素材\格物社AIagent开发\_testhome\astra271\blender\.venv\Scripts\python.exe" blender\render_poster.py
-
-# 5) 用本机 Chrome 的 CDP 端口 9333 跑自动化测试（可选）
-node tools\test-flow.mjs
-node tools\test-mobile.mjs
-node tools\test-dpr-viewport.mjs
-node tools\test-routes.mjs
-node tools\test-offline.mjs
+```text
+C:\杂七杂八的素材\星汐\noctiluca-v2\启动星汐-v2.cmd
 ```
 
-> 在本机受限的 Windows 沙箱中，Node 子进程管道可能被禁止，因此 `build.ps1` 直接调用 esbuild CLI，并用 PowerShell 完成内联；`build.mjs` 留给普通环境作为替代。
+或直接打开 [dist/index.html](dist/index.html)。这是**单文件 HTML**（约 8.66 MB），GLB、音频、CSS、JS 全部内嵌，`file://` 离线可玩，不发起任何外部 HTTP 请求。
 
-## 设计边界
+GitHub 仓库根目录的 `index.html` 是 Pages 入口，内容与 `dist/index.html` 相同；本地开发与测试仍以 `dist/index.html` 为准。
 
-- 梦境是**风格化的实时 3D**，不是写实宇宙模拟；所有光、花、风铃和星鳐都服务于“安静、可漫游”的体验。
-- 中文排版依赖系统字体回退：优先 `Noto Serif SC` / `Noto Sans SC`，在没有这些字体的系统上会回退到宋体/雅黑或通用衬线体。
-- 星迹进度只保存在当前浏览器的 `localStorage` 中；清除站点数据或使用无痕窗口会重置进度。
-- 单文件成品不依赖网络；但浏览器需要支持 WebGL 2（推荐近年的 Chrome / Edge）。
-- 主视觉中树冠、极光、雾与月晕使用了 Blender 脚本生成并打包的 2D 程序化贴图；前景几何、水面反射、灯光与景深是 Cycles 真实 3D。
+## 2. 这次重建做了什么
 
----
+- 五处星迹地标全部改为 Blender 建模并导出 GLB：
+  - 初醒之门（弧线、叶脉、顶星、灯笼）
+  - 萤梦树（树干、根、枝、发光叶脉）
+  - 风铃原（七根拱枝、21 组垂丝水晶、中央星音水晶）
+  - 眠星仪（四重浑天环、刻度、行星、护卫星碑）
+  - 回声花园（十二朵莲花、花茎/叶/花瓣/花心、回声水晶）
+- 额外把月汀的新月、石座与月环也做成了 GLB（不是五处星迹之一，但属于主视觉地标）。
+- 岛屿地形改为 Blender 生成的 GLB 网格，带 UV、岩石 baseColor 贴图和法线贴图；旧程序化地形网格隐藏。
+- 动态部分保留在 Three.js：天空穹顶、镜海 Reflector/涟漪、恒星、极光、薄雾、星莲、光鲤、浮灯、落花、萤火、风铃摆动、浑天环旋转、花瓣开合、星碑与石台。
+- 加入 SCAR 式自适应分辨率：`scale` 联动主渲染像素比、画布缓冲和反射 RT，F2 诊断浮层显示 `scale` / 目标帧时 / 有效 DPR。
+- 保留旧版的单文件离线、后台音频暂停、指针锁定、移动端触控、星图、终章、留影模式等行为。
 
-**星汐 NOCTILUCA** · 愿你走到月亮沉没的地方。
+## 3. 目录结构
+
+```text
+noctiluca-v2/
+├─ src/
+│  ├─ main.js                 # 渲染、交互、SCAR、GLB 加载入口
+│  ├─ world.js                # 世界总装：环境 + GLB 地形/地标
+│  ├─ v2landmarks.js          # GLB 节点动画 + 光晕/粒子动态层
+│  ├─ environment.js          # 天空/水面/地形高度图/粒子（旧版复用）
+│  ├─ landmarks.js            # 旧版程序化地标（保留作 GLB 加载失败兜底）
+│  ├─ props.js / terrain.js / audio.js / world.js
+│  └─ index.template.html
+├─ blender/
+│  ├─ build_noctiluca_assets.py   # 一键建模 + 贴图 + 导出 GLB
+│  ├─ noctiluca_landmarks.blend   # Blender 工程
+│  ├─ assets/
+│  │  ├─ noctiluca_landmarks.glb  # 约 1.59 MB
+│  │  └─ noctiluca_terrain.glb    # 约 2.35 MB
+│  └─ textures/                   # 生成的 512² baseColor / normal PNG
+├─ dist/index.html            # 最终单文件成品
+├─ previews/                  # 最终截图
+├─ verification/              # 最终回归测试日志
+├─ tools/                     # 构建与 Playwright 回归脚本
+├─ 启动星汐-v2.cmd
+└─ README.md
+```
+
+## 4. 重新生成 Blender 资产
+
+```powershell
+Set-Location 'C:\杂七杂八的素材\星汐\noctiluca-v2'
+& 'C:\工具\Blender-5.2.3\blender.exe' --background --python 'blender\build_noctiluca_assets.py'
+```
+
+脚本会：
+
+1. 用 numpy 生成可平铺的树皮/岩石 baseColor 与法线贴图；
+2. 用 bpy 生成全部地标与 192×192 地形的网格、UV、Principled BSDF 材质；
+3. 保存 `blender/noctiluca_landmarks.blend`；
+4. 导出 `blender/assets/noctiluca_landmarks.glb` 与 `noctiluca_terrain.glb`。
+
+> **glTF 材质说明**：glTF 2.0 不会保留 Blender 的 Noise / ColorRamp / Bump 等任意程序化节点。脚本在 Blender 里用 Principled BSDF + Image Texture + Normal Map 表达同样的深靛蓝树皮/岩石效果，把程序化噪声烘焙成 PNG 后随 GLB 内嵌。GLB 中仍可看到 `KHR_materials_clearcoat`、`KHR_materials_transmission`、`KHR_materials_emissive_strength`、`KHR_materials_ior` 等扩展；运行时为了帧率关闭了 transmission/clearcoat，水晶靠自发光与高光表现。
+
+## 5. 重新构建
+
+```powershell
+Set-Location 'C:\杂七杂八的素材\星汐\noctiluca-v2'
+& '.\tools\build.ps1'
+```
+
+构建脚本会把两个 GLB 以 base64 写进 `window.__NOCTILUCA_ASSETS__`，再把 JS/CSS/音频内联进 `dist/index.html`。因此**改完 GLB 后必须重新构建**，成品才会更新。
+
+## 6. 测试与证据
+
+测试通过 CDP 连接无头 Chrome（`127.0.0.1:9333`，`--mute-audio`）。最终构建的日志在 `verification/`：
+
+| 测试 | 结果 | 日志 |
+| --- | --- | --- |
+| v2 资产/SCAR 专项 | 全部通过（19 项） | [v2-assets.log](verification/v2-assets.log) |
+| 桌面流程 | 23/23 | [flow.log](verification/flow.log) |
+| 192 视角扫测 | 192/192，0 黑屏 | [sweep.log](verification/sweep.log) |
+| 移动端 | 12/12 | [mobile.log](verification/mobile.log) |
+| 高 DPI 视口 | 全部通过 | [dpr.log](verification/dpr.log) |
+| 五条真实行走路线 | 5/5 | [routes.log](verification/routes.log) |
+| 离线零外部请求 | 通过 | [offline.log](verification/offline.log) |
+| 俯仰/移动对齐 | 0.00° | [pitch.log](verification/pitch.log) |
+| 足下星环 | 通过 | [footring.log](verification/footring.log) |
+| 后台音频/性能 | 通过 | [upgrade.log](verification/upgrade.log) |
+
+关键数据：
+
+- 地标 GLB 解析出 **421 个节点**；地形 GLB **37,249 个顶点**。
+- GLB 地形高度与碰撞函数 `heightAt` 的抽样最大误差约 **2.4e-6 m**（601 个采样点）。
+- SCAR `scale=0.7` 时：主渲染像素比 `1.0 → 0.7`，画布缓冲 `1418×746 → 992×522`，反射 RT `1280×576 → 896×403`。
+- 无头环境、DPR 1.5 下 `verify-upgrade` 最终一次实测约 **229 fps**（同一环境旧版约 50.6 fps；无头 GPU/调度波动较大，仅作相对参考，不等于真实 RTX 5060 笔记本的稳定帧率）。
+
+复跑全部测试：
+
+```powershell
+node tools/test-v2-assets.mjs
+node tools/test-flow.mjs
+node tools/test-sweep.mjs
+node tools/test-mobile.mjs
+node tools/test-dpr-viewport.mjs
+node tools/test-routes.mjs
+node tools/test-offline.mjs
+node tools/test-pitch-align.mjs
+node tools/verify-foot-ring.mjs
+node tools/verify-upgrade.mjs
+```
+
+（测试前需启动带 `--remote-debugging-port=9333 --mute-audio` 的无头 Chrome；测试完只关闭该调试端口的 Chrome。）
+
+## 7. 调试开关
+
+- `?scar=0`：关闭 SCAR 自适应分辨率（固定 `scale=1.0`）。
+- `?bloom=0` / `?grade=0` / `?fog=0` / `?refl=0` / `?reflrate=N`：沿用旧版消融开关。
+- `F2`：诊断浮层，新增 `SCAR: scale ... 目标 ... 有效 DPR ...`。
+- `window.__NOCTILUCA__.getState()`：包含 `assets`、`scale`、`effectiveDpr`、`scarTargetMs`、`scarSteps`。
+- `window.__NOCTILUCA__.setScale(s)` / `setAutoScale(on)`：调试用强制缩放。
+
+## 8. 与交接文档的差异 / 需要知道的事
+
+1. **`make_tube` 不存在**：`render_poster.py` 里实际是 `tube_arrays`、`add_tube_obj`；本工程在 `build_noctiluca_assets.py` 中重新实现了同类的 Catmull-Rom 渐变管生成。
+2. **`render_poster.py` 实际 2841 行**，不是交接文档写的“1280+ 行”。
+3. **GLB 不能直接携带 Noise/ColorRamp/Bump 节点**：已改为烘焙贴图 + Principled BSDF，详见第 4 节。
+4. **运行时关闭 transmission/clearcoat**：GLB 保留数据，但 Three.js 的透射通道会额外渲染全场景；关闭后无头 DPR 1.5 帧率从约 42 fps 提升到 130–229 fps。真实设备如更看重水晶透射质感，可在 `src/v2landmarks.js` 的材质遍历里恢复。
+5. **碰撞**：仍以 `heightAt(x,z)` 为行走真源；GLB 地形由同一函数生成，已用 601 个采样点验证高度一致（最大误差 2.4e-6 m）。没有引入 `three-mesh-bvh`/Raycaster 障碍物碰撞——当前场景没有需要阻挡玩家的独立障碍体。
+6. **GitHub / Pages**：v2 已更新到 `main`，线上入口为 https://quietwater8181.github.io/xingxi/ ；旧线上版本保留为标签 `v1-archive`，可随时回滚。
+7. **没有改旧版**：`C:\杂七杂八的素材\星汐\index.html`、`noctiluca-studio`、`xingxi-repo` 均未改动。
+
+## 9. 截图
+
+预览图在 `previews/`：
+
+- [v2-title.png](previews/v2-title.png) — 标题页/初醒之门
+- [v2-arch.png](previews/v2-arch.png) — 初醒之门
+- [v2-heart.png](previews/v2-heart.png) — 月汀新月
+- [v2-tree.png](previews/v2-tree.png) — 萤梦树
+- [v2-chimes.png](previews/v2-chimes.png) — 风铃原
+- [v2-orrery.png](previews/v2-orrery.png) — 眠星仪
+- [v2-garden.png](previews/v2-garden.png) — 回声花园

@@ -55,8 +55,26 @@ if (existsSync(audioPath)) {
   console.warn('warning: public/ambient.m4a not found; audio will be missing');
 }
 
+// Blender GLB 资产内嵌：保持单文件 HTML 离线可玩。
+const assetFiles = {
+  landmarks: path.join(root, 'blender', 'assets', 'noctiluca_landmarks.glb'),
+  terrain: path.join(root, 'blender', 'assets', 'noctiluca_terrain.glb'),
+};
+const embeddedAssets = {};
+for (const [key, file] of Object.entries(assetFiles)) {
+  if (existsSync(file)) {
+    const buf = await readFile(file);
+    embeddedAssets[key] = buf.toString('base64');
+    console.log(`GLB ${key} embedded: ${(buf.length / 1024 / 1024).toFixed(2)} MB`);
+  } else {
+    console.warn(`warning: ${file} not found; ${key} GLB will be missing`);
+  }
+}
+const assetsScript = `window.__NOCTILUCA_ASSETS__ = ${JSON.stringify(embeddedAssets)};`;
+
 let html = template;
 html = html.replace('/*__STYLE__*/', () => css);
+html = html.replace('/*__ASSETS__*/', () => assetsScript);
 html = html.replace('/*__AMBIENT__*/', () => ambientScript);
 html = html.replace('/*__SCRIPT__*/', () => js);
 await mkdir(distDir, { recursive: true });

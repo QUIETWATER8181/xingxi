@@ -6,6 +6,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FXAAPass } from 'three/addons/postprocessing/FXAAPass.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createWorld } from './world.js';
 import { DreamAudio } from './audio.js';
 import {
@@ -41,6 +42,12 @@ const state = {
   nearBeacon: null, interactKey: '', locationId: 'awaken',
   // 上限固定在 1.5：不在游玩途中动态改分辨率，避免部分 GPU/合成器在高 DPI 切换时只重绘一部分画布。
   dpr: Math.min(window.devicePixelRatio || 1, 1.5),
+  // SCAR 式自适应分辨率：dpr 是设备上限，scale 是联动缩放系数。
+  scale: 1.0,
+  pendingScale: 0,
+  scar: AB.scar !== '0',
+  scarFrames: 0, scarAccum: 0, scarSteps: 0,
+  scarBaseline: 0, scarProbe: [], scarDown: 0, scarUp: 0, scarCooldown: 0, scarTargetMs: 12.8,
   qualityReductions: 0, fpsAccum: 0, fpsFrames: 0, fpsAvg: 60,
   ftRing: new Float32Array(180), ftIdx: 0, ftCount: 0, ftP95: 16.7,
   startTime: performance.now(), time: 0, lastHudUpdate: 0, lastLocationCheck: 0, lastDebugUpdate: 0,
@@ -155,9 +162,63 @@ const HDRSanitizeShader = {
 };
 
 // ---------------------------------------------------------------------------
+// Blender GLB 资产：构建时 base64 内嵌，保持单文件离线可玩。
+// 若没有内嵌数据（开发态），则尝试从 assets/ 读取外部 GLB。
+// ---------------------------------------------------------------------------
+let assetInfo = null;
+
+function base64ToArrayBuffer(b64) {
+  const bin = atob(b64);
+  const len = bin.length;
+  const bytes = new Uint8Array(len);
+  for (let i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes.buffer;
+}
+
+function parseGLB(arrayBuffer, label) {
+  return new Promise((resolve, reject) => {
+    const loader = new GLTFLoader();
+    loader.parse(arrayBuffer, '', (gltf) => {
+      const nodes = [];
+      gltf.scene.traverse((o) => { if (o.name) nodes.push(o.name); });
+      resolve({ gltf, nodes, label });
+    }, (err) => reject(new Error(`GLB 解析失败 (${label}): ${err && err.message ? err.message : err}`)));
+  });
+}
+
+async function loadGLBAssets() {
+  const embedded = window.__NOCTILUCA_ASSETS__ || {};
+  const out = { landmarks: null, terrain: null, source: 'none' };
+  const loadOne = async (key, file) => {
+    if (embedded[key]) {
+      const { gltf, nodes, label } = await parseGLB(base64ToArrayBuffer(embedded[key]), key);
+      return { gltf, nodes, label, source: 'embedded' };
+    }
+    const loader = new GLTFLoader();
+    const gltf = await loader.loadAsync(file);
+    const nodes = [];
+    gltf.scene.traverse((o) => { if (o.name) nodes.push(o.name); });
+    return { gltf, nodes, label: key, source: 'external' };
+  };
+  const [landmarks, terrain] = await Promise.all([
+    loadOne('landmarks', 'assets/noctiluca_landmarks.glb'),
+    loadOne('terrain', 'assets/noctiluca_terrain.glb'),
+  ]);
+  out.landmarks = landmarks.gltf;
+  out.terrain = terrain.gltf;
+  out.source = landmarks.source;
+  out.nodes = { landmarks: landmarks.nodes, terrain: terrain.nodes };
+  out.bytes = {
+    landmarks: embedded.landmarks ? Math.floor(embedded.landmarks.length * 0.75) : 0,
+    terrain: embedded.terrain ? Math.floor(embedded.terrain.length * 0.75) : 0,
+  };
+  return out;
+}
+
+// ---------------------------------------------------------------------------
 // 场景与后处理初始化
 // ---------------------------------------------------------------------------
-function initScene() {
+async function initScene() {
   canvas = $('scene');
   try {
     const gl = canvas.getContext('webgl2', {
@@ -173,7 +234,7 @@ function initScene() {
     return false;
   }
 
-  renderer.setPixelRatio(state.dpr);
+  renderer.setPixelRatio(state.dpr * state.scale);
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
@@ -185,7 +246,16 @@ function initScene() {
   camera.rotation.order = 'YXZ';
   scene.add(camera);
 
-  world = createWorld(scene, renderer);
+  const assets = await loadGLBAssets();
+  assetInfo = {
+    source: assets.source,
+    landmarks: !!assets.landmarks,
+    terrain: !!assets.terrain,
+    landmarkNodes: assets.nodes ? assets.nodes.landmarks.length : 0,
+    terrainNodes: assets.nodes ? assets.nodes.terrain.length : 0,
+    bytes: assets.bytes,
+  };
+  world = createWorld(scene, renderer, assets);
   audio = new DreamAudio();
 
   composer = new EffectComposer(renderer);
@@ -198,7 +268,7 @@ function initScene() {
   composer.addPass(gradePass);
   composer.addPass(new OutputPass());
   composer.addPass(new FXAAPass());
-  composer.setPixelRatio(state.dpr);
+  composer.setPixelRatio(state.dpr * state.scale);
   composer.setSize(window.innerWidth, window.innerHeight);
 
   // 消融开关：默认全开；关闭某通道只影响该通道，用于一秒定位画面问题来源。
@@ -212,12 +282,26 @@ function initScene() {
 function applySize() {
   if (!renderer) return;
   const w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight);
-  renderer.setPixelRatio(state.dpr);
+  const dpr = state.dpr * state.scale;
+  renderer.setPixelRatio(dpr);
   renderer.setSize(w, h, false);
-  composer.setPixelRatio(state.dpr);
+  composer.setPixelRatio(dpr);
   composer.setSize(w, h);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
+  if (world && world.env && world.env.setReflectScale) world.env.setReflectScale(state.scale);
+}
+
+// SCAR 式自适应分辨率：探针 → 只联动受影响的分辨率子集 → 小步修复，避免跳变。
+// dpr 保持设备上限不变，scale 单独作为联动系数；反射 RT 随 scale 同步缩小。
+function applyScale(scale) {
+  const next = clamp(scale, 0.55, 1.0);
+  if (Math.abs(next - state.scale) < 0.001) return;
+  state.scale = next;
+  applySize();
+  renderer.setRenderTarget(null);
+  renderer.setViewport(0, 0, window.innerWidth, window.innerHeight);
+  renderer.setScissorTest(false);
 }
 
 let surfaceRefreshTimer = null;
@@ -591,6 +675,7 @@ function updateDebugHud() {
     `相机: (${camera.position.x.toFixed(2)}, ${camera.position.z.toFixed(2)})   身体: (${state.pos.x.toFixed(2)}, ${state.pos.z.toFixed(2)})   足环: (${uf.x.toFixed(2)}, ${uf.y.toFixed(2)})`,
     `画布中心: (${(sr.left + sr.width / 2).toFixed(1)}, ${(sr.top + sr.height / 2).toFixed(1)})   准星中心: (${(rr.left + rr.width / 2).toFixed(1)}, ${(rr.top + rr.height / 2).toFixed(1)})`,
     `帧率: ${state.fpsAvg.toFixed(1)} fps   帧时p95: ${state.ftP95.toFixed(1)} ms   反射: ${reflText}`,
+    `SCAR: scale ${state.scale.toFixed(2)} · 目标 ${state.scarTargetMs.toFixed(1)} ms · ${state.scar ? '开' : '关'}   有效 DPR: ${(state.dpr * state.scale).toFixed(2)}`,
     `通道: bloom ${bloomPass && bloomPass.enabled ? '开' : '关'} · grade ${gradePass && gradePass.enabled ? '开' : '关'} · fog ${scene.fog ? '开' : '关'} · refl ${reflOnText}`,
     `按键: ${[...state.keys].join(',') || '-'}   摇杆: (${state.joy.x.toFixed(2)}, ${state.joy.y.toFixed(2)})   指针锁定: ${state.locked}`,
   ].join('\n');
@@ -1075,6 +1160,56 @@ function updatePerformance(rawDt) {
     state.fpsAvg = state.fpsFrames / state.fpsAccum;
     state.fpsAccum = 0; state.fpsFrames = 0;
   }
+
+  // SCAR 式自适应分辨率控制器：轻量探针 → 只联动 scale/反射 RT → 小步修复。
+  // 先探测显示器/无头环境的基线帧时，目标取 max(12.8ms, 基线×1.05) 且不超过 16.7ms：
+  // 60Hz 环境不会被误判为“性能不足”而无限降档；144Hz/高刷环境仍按 78fps 目标工作。
+  // 每 45 个渲染帧取一次均值，连续 2 个窗口超阈才下调 6%，连续 3 个窗口有余量才回调 4%。
+  if (!state.scar || !state.started || state.paused) {
+    state.scarFrames = 0; state.scarAccum = 0;
+    return;
+  }
+  if (state.time < 1.2) return;
+  if (!state.scarBaseline) {
+    state.scarProbe.push(rawDt * 1000);
+    if (state.scarProbe.length < 36) return;
+    const sorted = state.scarProbe.slice().sort((a, b) => a - b);
+    const baseline = sorted[Math.floor(sorted.length * 0.25)];
+    state.scarBaseline = baseline;
+    state.scarTargetMs = clamp(Math.max(12.8, baseline * 1.05), 12.8, 16.7);
+    state.scarProbe = [];
+    return;
+  }
+  if (state.scarCooldown > 0) { state.scarCooldown--; return; }
+  state.scarFrames++;
+  state.scarAccum += rawDt;
+  if (state.scarFrames < 45) return;
+  const avgMs = (state.scarAccum / state.scarFrames) * 1000;
+  state.scarFrames = 0; state.scarAccum = 0;
+  const targetMs = state.scarTargetMs;
+  if (avgMs > targetMs * 1.08) {
+    state.scarDown++; state.scarUp = 0;
+    if (state.scarDown >= 2) {
+      state.scarDown = 0;
+      if (state.scale > 0.55) {
+        state.pendingScale = state.scale * 0.94;
+        state.scarSteps++;
+        state.scarCooldown = 2;
+      }
+    }
+  } else if (avgMs < targetMs * 0.72) {
+    state.scarUp++; state.scarDown = 0;
+    if (state.scarUp >= 3) {
+      state.scarUp = 0;
+      if (state.scale < 1.0) {
+        state.pendingScale = state.scale * 1.04;
+        state.scarSteps++;
+        state.scarCooldown = 2;
+      }
+    }
+  } else {
+    state.scarDown = 0; state.scarUp = 0;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -1087,6 +1222,12 @@ function frame(now) {
   lastFrame = now;
   const dt = clamp(rawDt, 0.0001, 0.05);
   state.time = (now - state.startTime) / 1000;
+  // 分辨率缩放必须和本帧渲染一起完成：先改尺寸会清空画布，不能留到下一帧才重绘。
+  if (state.pendingScale) {
+    const nextScale = state.pendingScale;
+    state.pendingScale = 0;
+    applyScale(nextScale);
+  }
 
   updatePlayer(dt, state.time);
   updateCamera(dt, state.time);
@@ -1119,10 +1260,13 @@ function installDebugApi() {
         pos: { x: state.pos.x, y: state.pos.y, z: state.pos.z }, yaw: state.yaw, pitch: state.pitch,
         discovered: [...state.discovered], count: state.discovered.size,
         nearBeacon: state.nearBeacon ? state.nearBeacon.discovery.id : null,
-        location: state.locationId, fps: state.fpsAvg, dpr: state.dpr, touch: state.touchMode,
+        location: state.locationId, fps: state.fpsAvg, dpr: state.dpr, scale: state.scale,
+        effectiveDpr: state.dpr * state.scale, scar: state.scar, scarSteps: state.scarSteps,
+        scarTargetMs: state.scarTargetMs, assets: assetInfo, touch: state.touchMode,
         audioStarted: !!(audio && audio.started), muted: !!(audio && audio.muted),
         perf: {
           fps: state.fpsAvg, p95: state.ftP95,
+          scale: state.scale, scarSteps: state.scarSteps, scarTargetMs: state.scarTargetMs,
           reflMs: world && world.env && world.env.reflStats ? world.env.reflStats.ema : 0,
           reflRenders: world && world.env && world.env.reflStats ? world.env.reflStats.renders : 0,
           reflSkips: world && world.env && world.env.reflStats ? world.env.reflStats.skips : 0,
@@ -1157,6 +1301,12 @@ function installDebugApi() {
       saveProgress(); updateCountUI(false); if (state.chartOpen) buildChart();
     },
     ripple() { world.addRipple(state.pos.x, state.pos.z, state.time, 1.1); },
+    setScale(scale) { applyScale(Number(scale)); return state.scale; },
+    setAutoScale(on = true) {
+      state.scar = !!on; state.scarFrames = 0; state.scarAccum = 0;
+      state.scarBaseline = 0; state.scarProbe = []; state.scarDown = 0; state.scarUp = 0;
+      return state.scar;
+    },
     setBloom(strength, radius, threshold) {
       if (typeof strength === 'number') bloomPass.strength = strength;
       if (typeof radius === 'number') bloomPass.radius = radius;
@@ -1170,8 +1320,8 @@ function installDebugApi() {
 // ---------------------------------------------------------------------------
 // 启动
 // ---------------------------------------------------------------------------
-function boot() {
-  if (!initScene()) return;
+async function boot() {
+  if (!(await initScene())) return;
   installDebugApi();
   bindEvents();
   buildCompass();

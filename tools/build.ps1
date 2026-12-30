@@ -31,7 +31,20 @@ if (Test-Path -LiteralPath $audioPath) {
   Write-Warning 'public\ambient.m4a not found; audio will be missing'
 }
 
-$html = $template.Replace('/*__STYLE__*/', $css).Replace('/*__AMBIENT__*/', $ambient).Replace('/*__SCRIPT__*/', $js)
+$assetJson = @{}
+foreach ($key in 'landmarks','terrain') {
+  $assetPath = Join-Path $root "blender\assets\noctiluca_$key.glb"
+  if (Test-Path -LiteralPath $assetPath) {
+    $assetJson[$key] = [Convert]::ToBase64String([System.IO.File]::ReadAllBytes($assetPath))
+    Write-Host ("GLB {0} embedded: {1:N2} MB" -f $key, ((Get-Item -LiteralPath $assetPath).Length / 1MB))
+  } else {
+    $assetJson[$key] = ''
+    Write-Warning "$assetPath not found; $key GLB will be missing"
+  }
+}
+$assets = 'window.__NOCTILUCA_ASSETS__ = ' + ($assetJson | ConvertTo-Json -Compress) + ';'
+
+$html = $template.Replace('/*__STYLE__*/', $css).Replace('/*__ASSETS__*/', $assets).Replace('/*__AMBIENT__*/', $ambient).Replace('/*__SCRIPT__*/', $js)
 $outPath = if ([System.IO.Path]::IsPathRooted($Out)) { $Out } else { Join-Path $root $Out }
 $outDir = Split-Path -Parent $outPath
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null

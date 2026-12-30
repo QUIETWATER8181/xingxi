@@ -6,8 +6,13 @@
   "description": "星汐 NOCTILUCA — an explorable starry dreamscape (Three.js + GLSL + Blender Cycles).",
   "scripts": {
     "build": "powershell -NoProfile -ExecutionPolicy Bypass -File tools/build.ps1",
+    "test:v2": "node tools/test-v2-assets.mjs",
     "test:flow": "node tools/test-flow.mjs",
+    "test:sweep": "node tools/test-sweep.mjs",
     "test:mobile": "node tools/test-mobile.mjs",
+    "test:dpr": "node tools/test-dpr-viewport.mjs",
+    "test:routes": "node tools/test-routes.mjs",
+    "test:offline": "node tools/test-offline.mjs",
     "audio": "python tools/make_audio.py"
   },
   "dependencies": {

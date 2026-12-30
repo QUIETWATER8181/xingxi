@@ -1,0 +1,42 @@
+import { chromium } from 'playwright-core';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const shots = path.join(root, 'shots');
+const browser = await chromium.connectOverCDP('http://127.0.0.1:9333');
+const context = browser.contexts()[0];
+const page = context.pages()[0];
+await page.setViewportSize({ width: 1440, height: 900 });
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+await page.goto(pathToFileURL(path.join(root, 'dist', 'index.html')).href, { waitUntil: 'load', timeout: 45000 });
+await page.evaluate(() => { try { localStorage.clear(); } catch (e) {} });
+await page.reload({ waitUntil: 'load' });
+await page.waitForFunction(() => window.__NOCTILUCA__ && window.__NOCTILUCA__.getState().ready, null, { timeout: 30000 });
+await page.waitForTimeout(1200);
+await page.evaluate(() => window.__NOCTILUCA__.start());
+await page.waitForTimeout(1800);
+await page.evaluate(() => window.__NOCTILUCA__.setUiHidden(true));
+await page.waitForTimeout(500);
+
+// 选择远离所有岛屿的开阔水面
+const spot = [0, -28];
+await page.evaluate(([x, z]) => { const d = window.__NOCTILUCA__; d.teleport(x, z, 0, -1.15); }, spot);
+await page.waitForTimeout(1300);
+const info = await page.evaluate(([x, z]) => {
+  const d = window.__NOCTILUCA__;
+  const v = d.camera.position.clone(); v.set(x, 0, z); v.project(d.camera);
+  const u = d.world.env.water.uniforms.uFoot.value;
+  return { pos: [d.state.pos.x, d.state.pos.y, d.state.pos.z], foot: [u.x, u.y, u.z], cam: d.camera.position.toArray(), screen: [v.x, v.y], footGlow: d.state.footGlow };
+}, spot);
+console.log('OPEN WATER INFO', JSON.stringify(info));
+await page.screenshot({ path: path.join(shots, 'foot-ring-open-stand.png') });
+await page.keyboard.down('w');
+await page.waitForTimeout(900);
+await page.screenshot({ path: path.join(shots, 'foot-ring-open-walk.png') });
+const walkInfo = await page.evaluate(() => { const d = window.__NOCTILUCA__; const u = d.world.env.water.uniforms.uFoot.value; const c = d.camera.position, p = d.state.pos; return { pos: [p.x, p.z], foot: [u.x, u.z, u.z], dx: c.x - p.x, dz: c.z - p.z }; });
+console.log('OPEN WATER WALK', JSON.stringify(walkInfo));
+await page.keyboard.up('w');
+console.log('ERRORS', errors.join('\n') || '(none)');
+await browser.close();
